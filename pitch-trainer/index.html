@@ -860,7 +860,7 @@ const holeCY   = () => bridgeCY() - holePos;  // soundhole/rosette sit holePos p
 // from the hole edge; peaks bump out a further `rosetteDepth`. Roundness is set
 // per vertex type: rosetteCornerOut/In are corner radii in px; rosetteRoundOut/In add
 // extra SMOOTHING (0-100%) toward a continuous wave.
-function rosettePath(cx, cy, rv) {                   // rv = this ring's valley radius
+function rosettePath(cx, cy, rv, off = 0) {          // rv = base valley radius; off = perpendicular offset (px) for outer rings
   const n = Math.round(rosettePoints);
   if (n < 3 || rosetteDepth <= 0) {                 // degenerate → plain circle ring
     return `M ${(cx - rv).toFixed(2)} ${cy.toFixed(2)} `
@@ -878,14 +878,27 @@ function rosettePath(cx, cy, rv) {                   // rv = this ring's valley 
   // r / tan(half-angle) back along each edge; the SMOOTHING % then eats further toward the edge
   // midpoints, so 100% turns the star into a continuous wave. Even index = tip, odd = valley.
   const m = pts.length, A = [], B = [];
+  // Outer rings are true offsets of the base star: every edge moves out by `off` perpendicular to
+  // itself (mitre-joined), so edges stay parallel and corner arcs stay concentric — a tip's radius
+  // grows by `off`, a valley's shrinks by it (sharp once it hits 0).
+  const base = pts;
+  const V = off > 0 ? base.map((P, i) => {
+    const Pp = base[(i - 1 + m) % m], Pn = base[(i + 1) % m];
+    const nrm = (a, b) => {                              // outward unit normal of edge a→b
+      let nx = b[1] - a[1], ny = a[0] - b[0]; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+      return (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy)) < 0 ? [-nx, -ny] : [nx, ny];
+    };
+    const n1 = nrm(Pp, P), n2 = nrm(P, Pn), k2 = off / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    return [P[0] + (n1[0] + n2[0]) * k2, P[1] + (n1[1] + n2[1]) * k2];
+  }) : base;
   for (let i = 0; i < m; i++) {
-    const P = pts[i], Pp = pts[(i - 1 + m) % m], Pn = pts[(i + 1) % m], tip = i % 2 === 0;
+    const P = V[i], Pp = V[(i - 1 + m) % m], Pn = V[(i + 1) % m], tip = i % 2 === 0;
     const u1 = [Pp[0] - P[0], Pp[1] - P[1]], u2 = [Pn[0] - P[0], Pn[1] - P[1]];
     const l1 = Math.hypot(u1[0], u1[1]), l2 = Math.hypot(u2[0], u2[1]);
     u1[0] /= l1; u1[1] /= l1; u2[0] /= l2; u2[1] /= l2;
     const cosT = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])), half = Math.acos(cosT) / 2;
     const maxD = 0.5 * Math.min(l1, l2);
-    const radius = tip ? rosetteCornerOut : rosetteCornerIn;
+    const radius = tip ? rosetteCornerOut + off : Math.max(0, rosetteCornerIn - off);
     const smooth = Math.min(1, (tip ? rosetteRoundOut : rosetteRoundIn) / 100);
     const dist = Math.min(maxD, (half > 0.01 ? radius / Math.tan(half) : 0) + smooth * maxD);
     A.push([P[0] + u1[0] * dist, P[1] + u1[1] * dist]);
@@ -894,12 +907,25 @@ function rosettePath(cx, cy, rv) {                   // rv = this ring's valley 
   const f = v => v.toFixed(2), k = 0.55;           // k≈0.55 makes the corner blend near-circular
   let d = `M ${f(B[m - 1][0])} ${f(B[m - 1][1])} `;
   for (let i = 0; i < m; i++) {
-    const P = pts[i];
+    const P = V[i];
     d += `L ${f(A[i][0])} ${f(A[i][1])} `
        + `C ${f(A[i][0] + (P[0] - A[i][0]) * k)} ${f(A[i][1] + (P[1] - A[i][1]) * k)} `
        + `${f(B[i][0] + (P[0] - B[i][0]) * k)} ${f(B[i][1] + (P[1] - B[i][1]) * k)} ${f(B[i][0])} ${f(B[i][1])} `;
   }
   return d + 'Z';
+}
+// How far the (rounded) base tips actually reach from the centre: the sharp vertex minus the
+// distance the corner radius shaves off. Offsetting outward by s adds exactly s to this.
+function rosetteTipReach(rv) {
+  const n = Math.round(rosettePoints);
+  if (n < 3 || rosetteDepth <= 0) return rv;
+  const rp = rv + rosetteDepth, a = Math.PI / n;
+  const u1 = [rv * Math.cos(a) - rp, rv * Math.sin(a)], u2 = [rv * Math.cos(-a) - rp, rv * Math.sin(-a)];
+  const half = Math.acos((u1[0] * u2[0] + u1[1] * u2[1]) / (Math.hypot(...u1) * Math.hypot(...u2))) / 2;
+  const sm = Math.min(1, rosetteRoundOut / 100), maxD = 0.5 * Math.hypot(...u1);
+  const dist = Math.min(maxD, (half > 0.01 ? rosetteCornerOut / Math.tan(half) : 0) + sm * maxD);
+  const rEff = dist * Math.tan(half);                // effective corner radius after smoothing
+  return rp - rEff / Math.sin(half) + rEff;          // arc centre sits rEff/sin(half) in from the vertex
 }
 // Build the rosette: a spinning GROUP of concentric flower rings, flanked by fixed
 // circle bands. Inserts before the bridge so layering stays right on a live rebuild.
@@ -916,7 +942,7 @@ function drawRosette() {
   rosetteBands.forEach(c => c.remove()); rosetteBands = []; rosetteGrp = null;
   const cx = W / 2, cy = holeCY();
   const rv0 = bodyRadius + rosetteGap, ringN = Math.max(1, Math.round(ringCount));
-  const peakOuter = rv0 + (ringN - 1) * ringSpacing + rosetteDepth;
+  const peakOuter = rosetteTipReach(rv0) + (ringN - 1) * ringSpacing;
   const before = bridgeGrp;   // null during buildSVG → append; the bridge during a live rebuild → insert before it
   // Filled backing between the inner- and outer-band radii — inserted first, so it
   // sits under the rings and both band circles. Drawn as a fat-stroked ring.
@@ -938,7 +964,7 @@ function drawRosette() {
   fg.style.transform = 'rotate(' + rosetteAngle + 'deg)';                    // static on (re)build; no animation
   for (let k = 0; k < ringN; k++) {
     const p = document.createElementNS(SVGNS, 'path');
-    p.setAttribute('d', rosettePath(cx, cy, rv0 + k * ringSpacing));
+    p.setAttribute('d', rosettePath(cx, cy, rv0, k * ringSpacing));
     p.setAttribute('fill', 'none'); p.setAttribute('stroke', rosetteCol);
     p.setAttribute('stroke-width', (rosetteW * Math.pow(ringTaper / 100, k)).toFixed(2));
     p.setAttribute('stroke-linejoin', 'round');
