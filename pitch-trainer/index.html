@@ -788,26 +788,26 @@ let vOffset      = 43;      // manual vertical nudge px
 // ── Bridge layout (ukulele) ──────────────────────────────────
 let holePos      = 242;     // soundhole center Y: px ABOVE the bridge pins (bottom of the strings)
 let bridgePos    = 0.84;    // bridge pin row Y (fraction of stage H) — sits just above the bottom bar
-let rosetteGap    = 14;     // px gap from hole edge to the rosette's valleys
+let rosetteGap    = 21;     // px gap from hole edge to the rosette's valleys
 let rosetteW      = 2.2;    // px stroke width of the innermost ring
 let rosetteCol    = PALETTE.brown;
 let rosettePoints = 10;     // lobe count (<3 → plain circle ring)
 let rosetteDepth  = 30;     // px the lobes bump out past the valley
 let rosetteRoundOut = 0;    // roundness % of the OUTER points (lobe tips)
-let rosetteRoundIn  = 0;    // roundness % of the INNER points (valleys)
-let rosetteCornerOut = 3;  // px corner radius on the lobe tips
-let rosetteCornerIn  = 2;  // px corner radius on the valleys
+let rosetteRoundIn  = 11;   // roundness % of the INNER points (valleys)
+let rosetteCornerOut = 14; // px corner radius on the lobe tips
+let rosetteCornerIn  = 8;  // px corner radius on the valleys
 let ringCount     = 2;      // concentric flower rings (the rosette stack)
 let ringSpacing   = 4.5;     // px between rings
 let ringTaper     = 100;    // % stroke width of each ring vs the one inside it
 let innerBand     = true;   // thin circle just outside the hole
-let innerBandGap  = 7;      // px from hole edge to the inner band
+let innerBandGap  = 6;      // px from hole edge to the inner band
 let outerBand     = true;   // thin circle outside the outer ring
-let outerBandGap  = 7;      // px from the outer lobe tips to the outer band
+let outerBandGap  = 12;     // px from the outer lobe tips to the outer band
 let bandW         = 2;      // band stroke px
 let bandCol       = PALETTE.brown;
 let rosetteDots   = true;   // small ringed dots inside each lobe tip, spinning with the rosette
-let rosetteDotR   = 4;      // dot radius px
+let rosetteDotR   = 4.5;     // dot radius px
 let grain         = 100;    // wood-grain strength on the soundboard, % of the baked texture
 let bandFill      = false;  // fill the annulus between the inner & outer band radii
 let bandFillCol   = '#eb7c48';  // that fill colour
@@ -850,6 +850,11 @@ function computeBoardScale() {
   boardS = S0 * boardFit;
 }
 function uiScale() { const w = window.innerWidth; return w >= 1000 ? 1.30 : w >= 600 ? 1.15 : 1.0; }
+// Wood image drawn over the bridge plate. To use a different PNG, drop it in assets/ and point
+// src at it. w/h = the size one tile covers, in bridge units (the plate is ~220 x 86); a tile
+// exactly that size shows the image once, smaller tiles repeat. rotate turns the grain; blend
+// is a CSS mix-blend-mode ('multiply' suits a light wood photo over the plate colour).
+const BRIDGE_TEXTURE = { src: 'assets/wood-grain.png', w: 256, h: 512, rotate: 90, blend: 'normal' };
 const BRIDGE_PATH = 'M0.427937 7.39967L8.79791 60.3275C9.06274 62.0021 10.5063 63.2353 12.2017 63.2353C32.4322 63.2353 52.1332 69.0626 70.9013 76.6145C83.2111 81.5676 97.6181 86 109.758 86C121.897 86 136.304 81.5676 148.614 76.6145C167.382 69.0626 187.083 63.2353 207.314 63.2353C209.009 63.2353 210.453 62.0021 210.718 60.3275L219.088 7.39967C219.491 4.85148 219.692 3.57738 219.317 2.58547C218.988 1.71493 218.366 0.98639 217.557 0.525332C216.636 0 215.346 0 212.766 0H6.74938C4.16952 0 2.8796 0 1.95844 0.525332C1.14998 0.98639 0.527602 1.71493 0.198483 2.58547C-0.176517 3.57738 0.0249675 4.85148 0.427937 7.39967Z';
 
 function xRatio(i) { return 0.5 + (i === 0 ? -1 : 1) * spacing / (2 * W); }
@@ -1057,8 +1062,8 @@ function buildSVG() {
       </filter>`;
   }
   defs += `
-    <pattern id="woodPat" patternUnits="userSpaceOnUse" width="256" height="512" patternTransform="rotate(90)">
-      <image href="assets/wood-grain.png" width="256" height="512"/>
+    <pattern id="woodPat" patternUnits="userSpaceOnUse" width="${BRIDGE_TEXTURE.w}" height="${BRIDGE_TEXTURE.h}" patternTransform="rotate(${BRIDGE_TEXTURE.rotate})">
+      <image href="${BRIDGE_TEXTURE.src}" width="${BRIDGE_TEXTURE.w}" height="${BRIDGE_TEXTURE.h}"/>
     </pattern>`;
   defs += '</defs>';
   svg.innerHTML = defs;
@@ -1079,7 +1084,7 @@ function buildSVG() {
   bpath.setAttribute('d', BRIDGE_PATH);
   bgrp.appendChild(bpath);
   const bwood = document.createElementNS(SVGNS, 'path');   // wood grain over the plate, same outline
-  bwood.setAttribute('d', BRIDGE_PATH); bwood.setAttribute('fill', 'url(#woodPat)'); bwood.setAttribute('pointer-events', 'none');
+  bwood.setAttribute('d', BRIDGE_PATH); bwood.setAttribute('fill', 'url(#woodPat)'); bwood.setAttribute('pointer-events', 'none'); bwood.style.mixBlendMode = BRIDGE_TEXTURE.blend;
   bgrp.appendChild(bwood); bgrp.appendChild(bwood.cloneNode());   // second pass: the grain is faint on dark wood
   svg.appendChild(bgrp); bridgeGrp = bgrp;
   applyBridge();
