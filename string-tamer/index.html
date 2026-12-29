@@ -4,49 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>String Tamer</title>
-  <script type="module" crossorigin src="./assets/index-BAI-SDEB.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CekfUx6M.css">
+  <script type="module" crossorigin src="./assets/index-2Cbqr0zC.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-ChMXZhiU.css">
 </head>
 <body>
 <canvas id="c" aria-label="3D guitar headstock with six tuners. Drag a tuner button up or down to turn it."></canvas>
 <div id="vig"></div><div id="grain"></div>
 <!-- the icon (src/icons/guitar.svg) is written out here, so it is there with the first paint -->
 <div id="loading" role="status" aria-label="Loading"><div class="ld" aria-hidden="true"><svg viewBox="0 0 48 48"><g id="ldG"><path d="M25.9434 24.4562L34.4274 15.9722"/><path d="M34.4277 15.9721C35.1779 15.2221 35.5995 14.2049 35.5997 13.1441V10.8001C35.5997 10.0303 35.8217 9.2768 36.2393 8.63007C36.6568 7.98335 37.2521 7.47085 37.9537 7.15408L42.7797 4.98008C43.1492 4.81584 43.5597 4.76742 43.9572 4.84121C44.3547 4.915 44.7205 5.10752 45.0064 5.3934C45.2923 5.67929 45.4848 6.04509 45.5586 6.4426C45.6324 6.84011 45.584 7.25064 45.4197 7.62008L43.2437 12.4441C42.9274 13.1457 42.4153 13.7413 41.769 14.1591C41.1226 14.577 40.3694 14.7996 39.5997 14.8001H37.5997C37.0175 14.7519 36.4318 14.8319 35.8838 15.0344C35.3358 15.2369 34.8388 15.5569 34.4277 15.9721Z"/><path d="M13.5996 32.8L17.5996 36.8"/><path d="M18.0596 20.4998C18.5679 19.2741 19.4682 18.2514 20.6196 17.5918C20.916 17.4219 21.251 17.3307 21.5926 17.327C21.9343 17.3233 22.2712 17.4072 22.5712 17.5706C22.8712 17.7341 23.1243 17.9716 23.3065 18.2607C23.4886 18.5498 23.5937 18.8807 23.6116 19.2218C23.716 21.1946 24.5467 23.059 25.9436 24.4559C27.3405 25.8528 29.2048 26.6834 31.1776 26.7878C31.5188 26.8058 31.8497 26.9108 32.1387 27.093C32.4278 27.2751 32.6654 27.5283 32.8288 27.8283C32.9923 28.1283 33.0761 28.4652 33.0724 28.8068C33.0687 29.1485 32.9775 29.4834 32.8076 29.7798C32.148 30.9313 31.1254 31.8316 29.8996 32.3398L28.0596 33.0998C27.3297 33.4043 26.7065 33.9183 26.2686 34.5769C25.8308 35.2354 25.598 36.009 25.5996 36.7998C25.5996 38.9216 24.7568 40.9564 23.2565 42.4567C21.7562 43.957 19.7213 44.7998 17.5996 44.7998C14.417 44.7998 11.3648 43.5356 9.11433 41.2851C6.86389 39.0347 5.59961 35.9824 5.59961 32.7998C5.59961 30.6781 6.44246 28.6433 7.94276 27.143C9.44305 25.6427 11.4779 24.7998 13.5996 24.7998C14.3904 24.8015 15.164 24.5687 15.8226 24.1308C16.4811 23.693 16.9951 23.0697 17.2996 22.3398L18.0596 20.4998Z"/></g></svg><div class="rise"><svg viewBox="0 0 48 48"><use href="#ldG"/></svg></div></div></div>
-<svg id="shapeO" aria-label="Headstock outline handles"></svg>
-<div id="toast" role="status" aria-live="polite"></div>
-<div id="bar"><button id="shapeBtn" aria-pressed="false">Shape</button><button id="compBtn" aria-pressed="false">Compose</button><button id="viewBtn" aria-expanded="false" aria-controls="viewP">View</button><button id="hwBtn" aria-expanded="false" aria-controls="hwP">Hardware</button></div>
-<div id="shapeBar" hidden>
-  <p class="h">Big dots move points · Small dots bend curves</p>
-  <div class="b"><button id="shapeCopy">Copy values</button><button id="shapeReset">Reset</button><button id="shapeDone">Done</button></div>
-</div>
-<div id="compBar" hidden>
-  <p class="h" id="compHint">Drag to move · Pinch to resize</p>
-  <p id="compV" class="t"></p>
-  <div class="b"><button id="compCopy">Copy values</button><button id="compReset">Reset</button><button id="compDone">Done</button></div>
-</div>
-<div id="hwP" class="sheet" hidden>
-  <div id="hwTabs"><button data-g="post">Post</button><button data-g="button">Button</button><button data-g="finish">Finish</button><button data-g="shadow">Shadow</button></div>
-  <div id="hwRows"></div>
-  <div class="b"><button id="hwCopy">Copy values</button><button id="hwReset">Reset</button></div>
-</div>
-<div id="viewP" hidden>
-  <div class="r lk"><span class="lab">Orientation</span><button id="orA" aria-pressed="true">Auto</button><button id="orU" aria-pressed="false">Upright</button><button id="orS" aria-pressed="false">Sideways</button></div>
-  <div class="r lk"><span class="lab">Pose</span><button id="poA" aria-pressed="true">Auto</button><button id="poT" aria-pressed="false">Tight</button><button id="poR" aria-pressed="false">Roomy</button></div>
-  <div class="r lk"><span class="lab">Drag up</span><button id="dirS" aria-pressed="true">Sharper</button><button id="dirF" aria-pressed="false">Flatter</button></div>
-  <div class="r lk"><span class="lab">Mode</span><button id="flat" aria-pressed="false">Flat</button><button id="gear" aria-pressed="false" aria-label="Real gear ratio 14 to 1">Gear 14:1</button></div>
-  <div class="r"><label for="tiltI">Tilt</label><input id="tiltI" type="range" min="0" max="70" step="1"><span class="v" id="tiltV"></span></div>
-  <div class="r"><label for="turnI">Turn</label><input id="turnI" type="range" min="-60" max="60" step="1"><span class="v" id="turnV"></span></div>
-  <div class="r"><label for="fovI">Perspective</label><input id="fovI" type="range" min="6" max="70" step="1"><span class="v" id="fovV"></span></div>
-  <div class="r"><label for="loI">Tight below</label><input id="loI" type="range" min="10" max="40" step="1"><span class="v" id="loV"></span></div>
-  <div class="r"><label for="hiI">Roomy above</label><input id="hiI" type="range" min="14" max="50" step="1"><span class="v" id="hiV"></span></div>
-  <div class="r"><label for="widI">Width</label><input id="widI" type="range" min=".8" max="2.4" step=".05"><span class="v" id="widV"></span></div>
-  <div class="r"><label for="tunI">Tuners</label><input id="tunI" type="range" min="-120" max="120" step="1"><span class="v" id="tunV"></span></div>
-  <div class="r"><label for="neckI">Neck shown</label><input id="neckI" type="range" min="10" max="50" step="1"><span class="v" id="neckV"></span></div>
-  <p class="m">String gap at the nut: <b id="gapV"></b> · Room: <b id="roomV"></b></p>
-  <div class="r lk"><span class="lab">In tune</span><button id="lookGold" aria-pressed="true">Gold</button><button id="lookGlow" aria-pressed="false">Glow</button></div>
-  <div class="b"><button id="viewReset">Reset view</button><button id="allReset">Reset everything</button></div>
-</div>
-<div id="undoT" role="status" aria-live="polite" hidden><span id="undoM"></span><button id="undoB">Undo</button></div>
 <div id="histScrim"></div>
 <!-- Play: the game settings button and Check -->
 <div id="play" class="screen">
@@ -95,8 +60,8 @@
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="introH" aria-describedby="introL introP introS" tabindex="-1" inert>
   <img src="data:image/svg+xml,%3csvg%20width='48'%20height='48'%20viewBox='0%200%2048%2048'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20stroke='white'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3e%3cpath%20d='M25.9434%2024.4562L34.4274%2015.9722'/%3e%3cpath%20d='M34.4277%2015.9721C35.1779%2015.2221%2035.5995%2014.2049%2035.5997%2013.1441V10.8001C35.5997%2010.0303%2035.8217%209.2768%2036.2393%208.63007C36.6568%207.98335%2037.2521%207.47085%2037.9537%207.15408L42.7797%204.98008C43.1492%204.81584%2043.5597%204.76742%2043.9572%204.84121C44.3547%204.915%2044.7205%205.10752%2045.0064%205.3934C45.2923%205.67929%2045.4848%206.04509%2045.5586%206.4426C45.6324%206.84011%2045.584%207.25064%2045.4197%207.62008L43.2437%2012.4441C42.9274%2013.1457%2042.4153%2013.7413%2041.769%2014.1591C41.1226%2014.577%2040.3694%2014.7996%2039.5997%2014.8001H37.5997C37.0175%2014.7519%2036.4318%2014.8319%2035.8838%2015.0344C35.3358%2015.2369%2034.8388%2015.5569%2034.4277%2015.9721Z'/%3e%3cpath%20d='M13.5996%2032.8L17.5996%2036.8'/%3e%3cpath%20d='M18.0596%2020.4998C18.5679%2019.2741%2019.4682%2018.2514%2020.6196%2017.5918C20.916%2017.4219%2021.251%2017.3307%2021.5926%2017.327C21.9343%2017.3233%2022.2712%2017.4072%2022.5712%2017.5706C22.8712%2017.7341%2023.1243%2017.9716%2023.3065%2018.2607C23.4886%2018.5498%2023.5937%2018.8807%2023.6116%2019.2218C23.716%2021.1946%2024.5467%2023.059%2025.9436%2024.4559C27.3405%2025.8528%2029.2048%2026.6834%2031.1776%2026.7878C31.5188%2026.8058%2031.8497%2026.9108%2032.1387%2027.093C32.4278%2027.2751%2032.6654%2027.5283%2032.8288%2027.8283C32.9923%2028.1283%2033.0761%2028.4652%2033.0724%2028.8068C33.0687%2029.1485%2032.9775%2029.4834%2032.8076%2029.7798C32.148%2030.9313%2031.1254%2031.8316%2029.8996%2032.3398L28.0596%2033.0998C27.3297%2033.4043%2026.7065%2033.9183%2026.2686%2034.5769C25.8308%2035.2354%2025.598%2036.009%2025.5996%2036.7998C25.5996%2038.9216%2024.7568%2040.9564%2023.2565%2042.4567C21.7562%2043.957%2019.7213%2044.7998%2017.5996%2044.7998C14.417%2044.7998%2011.3648%2043.5356%209.11433%2041.2851C6.86389%2039.0347%205.59961%2035.9824%205.59961%2032.7998C5.59961%2030.6781%206.44246%2028.6433%207.94276%2027.143C9.44305%2025.6427%2011.4779%2024.7998%2013.5996%2024.7998C14.3904%2024.8015%2015.164%2024.5687%2015.8226%2024.1308C16.4811%2023.693%2016.9951%2023.0697%2017.2996%2022.3398L18.0596%2020.4998Z'/%3e%3c/g%3e%3c/svg%3e" width="48" height="48" alt="">
   <div class="words"><h2 id="introH">String Tamer</h2>
-    <p id="introL">Learn to tune a guitar by ear.</p>
-    <p id="introP">Use the gold string as your guide. Tune the other five, then tap Check.</p>
+    <p id="introL">Learn your strings by heart, for when your tuner isn’t around.</p>
+    <p id="introP">The gold string is in tune. Match the other five to it.</p>
     <p id="introS"><svg class="spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Turn your sound up</p>
     <button id="introB">Get started</button></div>
 </div>
