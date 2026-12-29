@@ -17,6 +17,9 @@
       display: flex; flex-direction: column;
     }
 
+    #grain { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: url(assets/wood-grain.png) 0 0 / 256px 512px repeat; }
+
     /* ── Header ────────────────────────────── */
     #header {
       flex-shrink: 0; min-height: 58px;
@@ -103,7 +106,7 @@
     .nip-cell.sel { background: var(--ctl-sel); color: var(--ctl-sel-fg); border-color: transparent; }
 
     /* ── Stage ──────────────────────────────── */
-    #stage { flex: 1; position: relative; overflow: visible; }
+    #stage { flex: 1; position: relative; z-index: 1; overflow: visible; }
     /* purely visual; the vOffset transform shifts its box down over the answer buttons,
        so it must not intercept touches — all interaction is handled on #stage by coords */
     #svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -111,7 +114,7 @@
        One region, three states. #answers stays in normal flow and defines the
        bar's height; #prompt and #feedback overlay it (absolute) so switching
        states never changes the bar height — the board above never jumps. */
-    #bottom { flex-shrink: 0; position: relative; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    #bottom { flex-shrink: 0; position: relative; z-index: 1; padding-bottom: env(safe-area-inset-bottom, 0px); }
     #answers { display: flex; justify-content: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease; }
     #answers.active { opacity: 1; visibility: visible; pointer-events: auto; }
     #prompt, #feedback {
@@ -202,7 +205,6 @@
     #panel-head {
       flex-shrink: 0; padding: 18px 18px 14px;
       display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid rgba(247,242,232,.07);
     }
     #panel-head h2 { font-size: 10px; letter-spacing: 3px; opacity: .35; font-weight: normal; }
     #pClose {
@@ -212,6 +214,20 @@
       color: rgba(247,242,232,.5); font-size: 13px; cursor: pointer; touch-action: manipulation;
     }
     #pClose:active { background: rgba(247,242,232,.15); }
+
+    /* Visuals / Sound segmented toggle */
+    #panel-tabs {
+      flex-shrink: 0; display: flex; gap: 6px;
+      padding: 0 18px 14px;
+      border-bottom: 1px solid rgba(247,242,232,.07);
+    }
+    .ptab {
+      flex: 1; padding: 8px 0; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+      border: 1px solid rgba(247,242,232,.16); background: rgba(247,242,232,.04);
+      color: rgba(247,242,232,.55);
+      font: 10px 'Courier New', monospace; letter-spacing: 1.5px;
+    }
+    .ptab.sel { background: var(--ctl-sel); color: var(--ctl-sel-fg); border-color: transparent; }
 
     #panel-scroll { flex: 1; overflow-y: auto; padding: 6px 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
 
@@ -228,6 +244,10 @@
     .psec-arrow { font-size: 8px; opacity: .6; transition: transform .15s; }
     .psec-body { overflow: hidden; max-height: 1200px; transition: max-height .25s ease; }
     .psec-body.collapsed { max-height: 0; }
+    #panel-scroll .ptab.sel { background: var(--ctl-sel); color: var(--ctl-sel-fg); border-color: transparent; }
+    #synthControls.off { opacity: .3; pointer-events: none; }
+    #panel-scroll .pbtn-row .ptab { width: auto; }
+    .phelp { font-size: 9px; line-height: 1.6; opacity: .4; letter-spacing: .5px; margin: -2px 0 12px; text-transform: none; }
 
     .prow { margin-bottom: 11px; }
     .prow label { display: flex; justify-content: space-between; margin-bottom: 5px; opacity: .48; }
@@ -264,6 +284,7 @@
   </style>
 </head>
 <body>
+<div id="grain"></div>
 
 <div id="header">
   <div id="header-left">
@@ -322,11 +343,16 @@
 
 <div id="panel">
   <div id="panel-head">
-    <h2>VISUAL SETTINGS</h2>
+    <h2>SETTINGS</h2>
     <button id="pClose">✕</button>
+  </div>
+  <div id="panel-tabs">
+    <button class="ptab sel" id="tabVisuals" onclick="setPanelTab('visuals')">VISUALS</button>
+    <button class="ptab" id="tabSound" onclick="setPanelTab('sound')">SOUND</button>
   </div>
   <div id="panel-scroll">
 
+    <div id="tab-visuals">
     <!-- HEADER (top bar) -->
     <div class="psec-hdr" onclick="toggleSec('hdr')">
       <span class="psec-arrow" id="arr-hdr">▾</span>HEADER
@@ -370,6 +396,8 @@
         <input type="color" id="pBgCol2" autocomplete="off"></div>
       <div class="prow"><label>BG GRADIENT ANGLE <span class="v" id="pBgAngleV"></span></label>
         <input type="range" id="pBgAngle" min="0" max="360" step="1" autocomplete="off"></div>
+      <div class="prow"><label>WOOD GRAIN <span class="v" id="pGrainV"></span></label>
+        <input type="range" id="pGrain" min="0" max="100" step="1" autocomplete="off"></div>
       <div class="prow"><label>STRING COLOR</label>
         <input type="color" id="pStrCol" autocomplete="off"></div>
       <div class="prow"><label>THICKNESS <span class="v" id="pStrWV"></span></label>
@@ -422,10 +450,14 @@
         <input type="range" id="pRosPts" min="0" max="16" step="1" autocomplete="off"></div>
       <div class="prow"><label>DEPTH <span class="v" id="pRosDepthV"></span></label>
         <input type="range" id="pRosDepth" min="0" max="60" step="1" autocomplete="off"></div>
-      <div class="prow"><label>ROUNDNESS — OUTER <span class="v" id="pRosRoundOutV"></span></label>
-        <input type="range" id="pRosRoundOut" min="0" max="260" step="1" autocomplete="off"></div>
-      <div class="prow"><label>ROUNDNESS — INNER <span class="v" id="pRosRoundInV"></span></label>
-        <input type="range" id="pRosRoundIn" min="0" max="130" step="1" autocomplete="off"></div>
+      <div class="prow"><label>TIP CORNER RADIUS <span class="v" id="pRosCornerOutV"></span></label>
+        <input type="range" id="pRosCornerOut" min="0" max="24" step="0.5" autocomplete="off"></div>
+      <div class="prow"><label>VALLEY CORNER RADIUS <span class="v" id="pRosCornerInV"></span></label>
+        <input type="range" id="pRosCornerIn" min="0" max="24" step="0.5" autocomplete="off"></div>
+      <div class="prow"><label>TIP SMOOTHING <span class="v" id="pRosRoundOutV"></span></label>
+        <input type="range" id="pRosRoundOut" min="0" max="100" step="1" autocomplete="off"></div>
+      <div class="prow"><label>VALLEY SMOOTHING <span class="v" id="pRosRoundInV"></span></label>
+        <input type="range" id="pRosRoundIn" min="0" max="100" step="1" autocomplete="off"></div>
       <div class="prow"><label>GAP (from hole) <span class="v" id="pRosGapV"></span></label>
         <input type="range" id="pRosGap" min="0" max="80" step="1" autocomplete="off"></div>
       <div class="prow"><label>STROKE (inner ring) <span class="v" id="pRosWV"></span></label>
@@ -436,6 +468,9 @@
         <input type="range" id="pRingSpacing" min="2" max="40" step="1" autocomplete="off"></div>
       <div class="prow"><label>WIDTH TAPER <span class="v" id="pRingTaperV"></span></label>
         <input type="range" id="pRingTaper" min="30" max="100" step="5" autocomplete="off"></div>
+      <div class="prow check"><label><input type="checkbox" id="pRosDots" autocomplete="off"> DOTS</label></div>
+      <div class="prow"><label>DOT SIZE <span class="v" id="pRosDotRV"></span></label>
+        <input type="range" id="pRosDotR" min="1" max="10" step="0.5" autocomplete="off"></div>
       <div class="prow check"><label><input type="checkbox" id="pInnerBand" autocomplete="off"> INNER BAND</label></div>
       <div class="prow"><label>INNER OFFSET <span class="v" id="pInnerBandGapV"></span></label>
         <input type="range" id="pInnerBandGap" min="0" max="40" step="1" autocomplete="off"></div>
@@ -492,8 +527,6 @@
         <input type="range" id="pGrab" min="8" max="80" step="1" autocomplete="off"></div>
       <div class="prow"><label>RESET ANIM <span class="v" id="pResetMsV"></span></label>
         <input type="range" id="pResetMs" min="0" max="800" step="25" autocomplete="off"></div>
-      <div class="prow"><label>TAIL <span class="v" id="pTailV"></span></label>
-        <input type="range" id="pTail" min="0.3" max="4" step="0.1" autocomplete="off"></div>
     </div>
 
     <!-- BUTTONS -->
@@ -550,6 +583,94 @@
         <input type="range" id="pToastFade" min="0" max="800" step="25" autocomplete="off"></div>
     </div>
 
+    </div><!-- /tab-visuals -->
+
+    <div id="tab-sound" style="display:none">
+    <div class="prow">
+      <label>LISTEN</label>
+      <div class="pbtn-row">
+        <button id="pTestLow" type="button">▶ LOW NOTE</button>
+        <button id="pTestHigh" type="button">▶ HIGH NOTE</button>
+      </div>
+    </div>
+
+    <div class="prow">
+      <label>SOUND</label>
+      <div class="pbtn-row">
+        <button id="pVoiceHarp" type="button" class="ptab sel">HARP</button>
+        <button id="pVoiceSynth" type="button" class="ptab">SYNTH</button>
+      </div>
+      <p class="phelp" style="margin:8px 0 12px">HARP is a real recording of a concert harp. SYNTH is the built-in tone you can shape with the controls below.</p>
+    </div>
+    <div class="prow"><label>HOW LONG IT RINGS <span class="v" id="pTailV"></span></label>
+      <input type="range" id="pTail" min="0.3" max="4" step="0.1" autocomplete="off"></div>
+    <div class="prow"><label>WARMTH <span class="v" id="pWarmthV"></span></label>
+      <input type="range" id="pWarmth" min="0" max="9" step="0.5" autocomplete="off"></div>
+    <div class="prow"><label>SOFTNESS <span class="v" id="pSoftenV"></span></label>
+      <input type="range" id="pSoften" min="0" max="100" step="1" autocomplete="off"></div>
+    <div class="prow"><label>ROOM <span class="v" id="pRoomV"></span></label>
+      <input type="range" id="pRoom" min="0" max="50" step="1" autocomplete="off"></div>
+    <p class="phelp">WARMTH adds body to the low end. SOFTNESS rounds off the sharp, glassy top. ROOM adds a little space around the note, like playing in a small room. These shape either sound.</p>
+
+    <div id="synthControls">
+    <!-- ATTACK -->
+    <div class="psec-hdr" onclick="toggleSec('attack')">
+      <span class="psec-arrow" id="arr-attack">▾</span>ATTACK
+    </div>
+    <div class="psec-body" id="sec-attack">
+      <p class="phelp">The quick, percussive "tick" right as a string gets plucked — a real string gets this from
+        the nail or pick. Without it, notes can feel like they fade in rather than snap to life.</p>
+      <div class="prow"><label>HOW MUCH <span class="v" id="pAttackAmtV"></span></label>
+        <input type="range" id="pAttackAmt" min="0" max="100" step="1" autocomplete="off"></div>
+      <div class="prow"><label>HOW SHARP <span class="v" id="pAttackSharpV"></span></label>
+        <input type="range" id="pAttackSharp" min="2" max="14" step="0.5" autocomplete="off"></div>
+      <div class="prow"><label>HOW FAST <span class="v" id="pAttackTimeV"></span></label>
+        <input type="range" id="pAttackTime" min="2" max="40" step="1" autocomplete="off"></div>
+    </div>
+
+    <!-- RICHNESS -->
+    <div class="psec-hdr" onclick="toggleSec('tone')">
+      <span class="psec-arrow" id="arr-tone">▾</span>RICHNESS
+    </div>
+    <div class="psec-body" id="sec-tone">
+      <p class="phelp">How full the note sounds. A plain tone is just one pure pitch — these add softer
+        copies on top, stacking up to give it body instead of sounding thin.</p>
+      <div class="prow"><label>FULLNESS <span class="v" id="pHarm2V"></span></label>
+        <input type="range" id="pHarm2" min="0" max="80" step="1" autocomplete="off"></div>
+      <div class="prow"><label>BITE <span class="v" id="pHarm3V"></span></label>
+        <input type="range" id="pHarm3" min="0" max="80" step="1" autocomplete="off"></div>
+      <div class="prow"><label>SHIMMER <span class="v" id="pHarm4V"></span></label>
+        <input type="range" id="pHarm4" min="0" max="80" step="1" autocomplete="off"></div>
+      <div class="prow"><label>AIR <span class="v" id="pHarm5V"></span></label>
+        <input type="range" id="pHarm5" min="0" max="80" step="1" autocomplete="off"></div>
+    </div>
+
+    <!-- BRIGHTNESS -->
+    <div class="psec-hdr" onclick="toggleSec('filt')">
+      <span class="psec-arrow" id="arr-filt">▾</span>BRIGHTNESS
+    </div>
+    <div class="psec-body" id="sec-filt">
+      <p class="phelp">How the note opens and settles — lively right when it's plucked, mellower as it
+        rings out, the way a real string loses its edge over time.</p>
+      <div class="prow"><label>BRIGHT AT THE START <span class="v" id="pFiltOpenV"></span></label>
+        <input type="range" id="pFiltOpen" min="2" max="14" step="0.5" autocomplete="off"></div>
+      <div class="prow"><label>MELLOW AS IT FADES <span class="v" id="pFiltCloseV"></span></label>
+        <input type="range" id="pFiltClose" min="1" max="8" step="0.5" autocomplete="off"></div>
+      <div class="prow"><label>TWANG <span class="v" id="pFiltQV"></span></label>
+        <input type="range" id="pFiltQ" min="0.3" max="3" step="0.1" autocomplete="off"></div>
+    </div>
+
+    </div><!-- /synthControls -->
+
+    <div class="prow">
+      <label>SAVE THESE SETTINGS</label>
+      <div class="pbtn-row">
+        <button id="pCopySound" type="button">COPY</button>
+      </div>
+    </div>
+
+    </div><!-- /tab-sound -->
+
     <!-- PRESET -->
     <div class="psec-hdr" onclick="toggleSec('preset')">
       <span class="psec-arrow" id="arr-preset">▾</span>PRESET
@@ -559,7 +680,7 @@
         <button id="pSave">SET AS DEFAULT</button>
       </div>
       <div class="prow">
-        <button id="pReset">↺ RESET TO BAKED DEFAULTS</button>
+        <button id="pReset">↺ RESET TO ORIGINAL</button>
       </div>
       <div class="prow">
         <label>EXPORT / IMPORT</label>
@@ -574,6 +695,7 @@
   </div><!-- /panel-scroll -->
 </div><!-- /panel -->
 
+<script src="harp-samples.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────
 // Visual settings
@@ -616,7 +738,7 @@ let pinR         = 9;           // grommet outer radius
 let spacing      = 72;
 let bodyColor    = PALETTE.brown;   // soundhole brown (center)
 let bodyCol2     = PALETTE.brown;   // soundhole brown (edge)
-let bodyRadius   = 80;          // soundhole radius
+let bodyRadius   = 74;          // soundhole radius
 let bowAmount    = 60;
 let vibBlurAmt   = 6;
 let vibSustain   = 42;
@@ -624,7 +746,7 @@ let grabZone     = 34;      // px tap tolerance for the INITIAL touch (generous;
 let strumSlip    = 0.6;     // fraction of the string spacing a string is dragged before it slips off (strum)
 let kinkSpread   = 90;      // px the finger-bend bulge spreads along the string (bigger = softer, smaller = sharper)
 let resetMs      = 300;     // new-round reset: strings collapse width+fade out, then back (0 = off)
-let soundTail    = 1;       // note tail length in seconds (how long a pluck rings out)
+let soundTail    = 2.3;       // note tail length in seconds (how long a pluck rings out)
 
 // Button appearance
 let btnColor     = PALETTE.cream;   // ready (tappable) state colour
@@ -666,26 +788,31 @@ let vOffset      = 43;      // manual vertical nudge px
 // ── Bridge layout (ukulele) ──────────────────────────────────
 let holePos      = 242;     // soundhole center Y: px ABOVE the bridge pins (bottom of the strings)
 let bridgePos    = 0.84;    // bridge pin row Y (fraction of stage H) — sits just above the bottom bar
-let rosetteGap    = 11;     // px gap from hole edge to the rosette's valleys
-let rosetteW      = 3;      // px stroke width of the innermost ring
+let rosetteGap    = 21;     // px gap from hole edge to the rosette's valleys
+let rosetteW      = 2.2;    // px stroke width of the innermost ring
 let rosetteCol    = PALETTE.brown;
-let rosettePoints = 9;      // lobe count (<3 → plain circle ring)
-let rosetteDepth  = 19;     // px the lobes bump out past the valley
-let rosetteRoundOut = 107;  // roundness % of the OUTER points (lobe tips)
-let rosetteRoundIn  = 24;   // roundness % of the INNER points (valleys)
-let ringCount     = 3;      // concentric flower rings (the rosette stack)
-let ringSpacing   = 8;      // px between rings
-let ringTaper     = 55;     // % stroke width of each ring vs the one inside it
+let rosettePoints = 10;     // lobe count (<3 → plain circle ring)
+let rosetteDepth  = 30;     // px the lobes bump out past the valley
+let rosetteRoundOut = 0;    // roundness % of the OUTER points (lobe tips)
+let rosetteRoundIn  = 11;   // roundness % of the INNER points (valleys)
+let rosetteCornerOut = 14; // px corner radius on the lobe tips
+let rosetteCornerIn  = 8;  // px corner radius on the valleys
+let ringCount     = 2;      // concentric flower rings (the rosette stack)
+let ringSpacing   = 4.5;     // px between rings
+let ringTaper     = 100;    // % stroke width of each ring vs the one inside it
 let innerBand     = true;   // thin circle just outside the hole
 let innerBandGap  = 6;      // px from hole edge to the inner band
 let outerBand     = true;   // thin circle outside the outer ring
-let outerBandGap  = 3;      // px from the outer lobe tips to the outer band
-let bandW         = 2.5;    // band stroke px
+let outerBandGap  = 12;     // px from the outer lobe tips to the outer band
+let bandW         = 2;      // band stroke px
 let bandCol       = PALETTE.brown;
+let rosetteDots   = true;   // small ringed dots inside each lobe tip, spinning with the rosette
+let rosetteDotR   = 4.5;     // dot radius px
+let grain         = 100;    // wood-grain strength on the soundboard, % of the baked texture
 let bandFill      = false;  // fill the annulus between the inner & outer band radii
 let bandFillCol   = '#eb7c48';  // that fill colour
 let bridgeW      = 210;     // bridge plate width (fixed px)
-let bridgeCol    = PALETTE.brown;
+let bridgeCol    = '#ad4c27';   // lighter, redder than the soundhole so the wood grain reads
 let saddleWFrac  = 0.65;    // saddle line width as fraction of the board
 let saddleThick  = 5;       // px saddle line thickness
 let saddleYOff   = 27;      // px the saddle sits above the bridge pin row
@@ -711,7 +838,23 @@ let mainPath = [], ghostEls = [], blurDev = [], grpEls = [], pinEls = [];
 let bodyCircle = null, rosetteGrp = null, rosetteBands = [], bridgeGrp = null, saddleLine = null;
 let rosetteAngle = 0;            // accumulates one notch per round → the rosette spin
 // Whole-UI scale, stepped by viewport width (like Cmd +). Phones stay 1.0.
+// Board scale = width tier x a height fit. Content needs ~412 logical px (rosette top to bridge
+// bottom) plus the vOffset nudge, so on short screens (small phones, landscape) the whole board
+// shrinks to fit instead of the rosette running off the top and the bridge into the buttons.
+// Header and button chrome keep using uiScale() alone.
+let boardS = 1, boardFit = 1;
+const vOff = () => vOffset * boardFit;
+function computeBoardScale() {
+  const stageH = document.getElementById('stage').getBoundingClientRect().height, S0 = uiScale();
+  boardFit = Math.max(0.4, Math.min(1, (stageH - 30) / (412 * S0 + vOffset)));
+  boardS = S0 * boardFit;
+}
 function uiScale() { const w = window.innerWidth; return w >= 1000 ? 1.30 : w >= 600 ? 1.15 : 1.0; }
+// Wood image drawn over the bridge plate. To use a different PNG, drop it in assets/ and point
+// src at it. w/h = the size one tile covers, in bridge units (the plate is ~220 x 86); a tile
+// exactly that size shows the image once, smaller tiles repeat. rotate turns the grain; blend
+// is a CSS mix-blend-mode ('multiply' suits a light wood photo over the plate colour).
+const BRIDGE_TEXTURE = { src: 'assets/bridge-wood.png', w: 220, h: 86, rotate: 0, blend: 'multiply' };
 const BRIDGE_PATH = 'M0.427937 7.39967L8.79791 60.3275C9.06274 62.0021 10.5063 63.2353 12.2017 63.2353C32.4322 63.2353 52.1332 69.0626 70.9013 76.6145C83.2111 81.5676 97.6181 86 109.758 86C121.897 86 136.304 81.5676 148.614 76.6145C167.382 69.0626 187.083 63.2353 207.314 63.2353C209.009 63.2353 210.453 62.0021 210.718 60.3275L219.088 7.39967C219.491 4.85148 219.692 3.57738 219.317 2.58547C218.988 1.71493 218.366 0.98639 217.557 0.525332C216.636 0 215.346 0 212.766 0H6.74938C4.16952 0 2.8796 0 1.95844 0.525332C1.14998 0.98639 0.527602 1.71493 0.198483 2.58547C-0.176517 3.57738 0.0249675 4.85148 0.427937 7.39967Z';
 
 function xRatio(i) { return 0.5 + (i === 0 ? -1 : 1) * spacing / (2 * W); }
@@ -720,9 +863,9 @@ const holeCY   = () => bridgeCY() - holePos;  // soundhole/rosette sit holePos p
 
 // Rosette as a rounded N-point star (Figma-style). Valleys sit `rosetteGap` out
 // from the hole edge; peaks bump out a further `rosetteDepth`. Roundness is set
-// per vertex type — rosetteRoundOut (lobe tips) and rosetteRoundIn (valleys),
-// 0 = sharp … higher = rounder, bulgier.
-function rosettePath(cx, cy, rv) {                   // rv = this ring's valley radius
+// per vertex type: rosetteCornerOut/In are corner radii in px; rosetteRoundOut/In add
+// extra SMOOTHING (0-100%) toward a continuous wave.
+function rosettePath(cx, cy, rv, off = 0) {          // rv = base valley radius; off = perpendicular offset (px) for outer rings
   const n = Math.round(rosettePoints);
   if (n < 3 || rosetteDepth <= 0) {                 // degenerate → plain circle ring
     return `M ${(cx - rv).toFixed(2)} ${cy.toFixed(2)} `
@@ -730,26 +873,64 @@ function rosettePath(cx, cy, rv) {                   // rv = this ring's valley 
          + `a ${rv} ${rv} 0 1 0 ${(-2 * rv).toFixed(2)} 0 Z`;
   }
   const rp = rv + rosetteDepth;                     // peak radius (lobe tips)
-  // Per-vertex handle scale: even index = outer point (peak), odd = inner point (valley).
-  const sOut = (rosetteRoundOut / 100) * 1.3, sIn = (rosetteRoundIn / 100) * 1.3;
-  const sFor = idx => (idx % 2 === 0 ? sOut : sIn);
   const pts = [];
   for (let i = 0; i < 2 * n; i++) {
     const ang = Math.PI * i / n - Math.PI / 2;      // first peak at top
     const r = (i % 2 === 0) ? rp : rv;
     pts.push([cx + r * Math.cos(ang), cy + r * Math.sin(ang)]);
   }
-  // Closed Catmull-Rom spline; each vertex's handle is scaled by its own roundness.
-  const m = pts.length;
-  let d = `M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)} `;
+  // Straight edges, with each vertex rounded by a corner radius (px). The fillet starts
+  // r / tan(half-angle) back along each edge; the SMOOTHING % then eats further toward the edge
+  // midpoints, so 100% turns the star into a continuous wave. Even index = tip, odd = valley.
+  const m = pts.length, A = [], B = [];
+  // Outer rings are true offsets of the base star: every edge moves out by `off` perpendicular to
+  // itself (mitre-joined), so edges stay parallel and corner arcs stay concentric — a tip's radius
+  // grows by `off`, a valley's shrinks by it (sharp once it hits 0).
+  const base = pts;
+  const V = off > 0 ? base.map((P, i) => {
+    const Pp = base[(i - 1 + m) % m], Pn = base[(i + 1) % m];
+    const nrm = (a, b) => {                              // outward unit normal of edge a→b
+      let nx = b[1] - a[1], ny = a[0] - b[0]; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+      return (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy)) < 0 ? [-nx, -ny] : [nx, ny];
+    };
+    const n1 = nrm(Pp, P), n2 = nrm(P, Pn), k2 = off / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    return [P[0] + (n1[0] + n2[0]) * k2, P[1] + (n1[1] + n2[1]) * k2];
+  }) : base;
   for (let i = 0; i < m; i++) {
-    const p0 = pts[(i - 1 + m) % m], p1 = pts[i], p2 = pts[(i + 1) % m], p3 = pts[(i + 2) % m];
-    const s1 = sFor(i), s2 = sFor(i + 1);
-    const c1x = p1[0] + (p2[0] - p0[0]) * s1 / 6, c1y = p1[1] + (p2[1] - p0[1]) * s1 / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) * s2 / 6, c2y = p2[1] - (p3[1] - p1[1]) * s2 / 6;
-    d += `C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)} `;
+    const P = V[i], Pp = V[(i - 1 + m) % m], Pn = V[(i + 1) % m], tip = i % 2 === 0;
+    const u1 = [Pp[0] - P[0], Pp[1] - P[1]], u2 = [Pn[0] - P[0], Pn[1] - P[1]];
+    const l1 = Math.hypot(u1[0], u1[1]), l2 = Math.hypot(u2[0], u2[1]);
+    u1[0] /= l1; u1[1] /= l1; u2[0] /= l2; u2[1] /= l2;
+    const cosT = Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])), half = Math.acos(cosT) / 2;
+    const maxD = 0.5 * Math.min(l1, l2);
+    const radius = tip ? rosetteCornerOut + off : Math.max(0, rosetteCornerIn - off);
+    const smooth = Math.min(1, (tip ? rosetteRoundOut : rosetteRoundIn) / 100);
+    const dist = Math.min(maxD, (half > 0.01 ? radius / Math.tan(half) : 0) + smooth * maxD);
+    A.push([P[0] + u1[0] * dist, P[1] + u1[1] * dist]);
+    B.push([P[0] + u2[0] * dist, P[1] + u2[1] * dist]);
+  }
+  const f = v => v.toFixed(2), k = 0.55;           // k≈0.55 makes the corner blend near-circular
+  let d = `M ${f(B[m - 1][0])} ${f(B[m - 1][1])} `;
+  for (let i = 0; i < m; i++) {
+    const P = V[i];
+    d += `L ${f(A[i][0])} ${f(A[i][1])} `
+       + `C ${f(A[i][0] + (P[0] - A[i][0]) * k)} ${f(A[i][1] + (P[1] - A[i][1]) * k)} `
+       + `${f(B[i][0] + (P[0] - B[i][0]) * k)} ${f(B[i][1] + (P[1] - B[i][1]) * k)} ${f(B[i][0])} ${f(B[i][1])} `;
   }
   return d + 'Z';
+}
+// How far the (rounded) base tips actually reach from the centre: the sharp vertex minus the
+// distance the corner radius shaves off. Offsetting outward by s adds exactly s to this.
+function rosetteTipReach(rv) {
+  const n = Math.round(rosettePoints);
+  if (n < 3 || rosetteDepth <= 0) return rv;
+  const rp = rv + rosetteDepth, a = Math.PI / n;
+  const u1 = [rv * Math.cos(a) - rp, rv * Math.sin(a)], u2 = [rv * Math.cos(-a) - rp, rv * Math.sin(-a)];
+  const half = Math.acos((u1[0] * u2[0] + u1[1] * u2[1]) / (Math.hypot(...u1) * Math.hypot(...u2))) / 2;
+  const sm = Math.min(1, rosetteRoundOut / 100), maxD = 0.5 * Math.hypot(...u1);
+  const dist = Math.min(maxD, (half > 0.01 ? rosetteCornerOut / Math.tan(half) : 0) + sm * maxD);
+  const rEff = dist * Math.tan(half);                // effective corner radius after smoothing
+  return rp - rEff / Math.sin(half) + rEff;          // arc centre sits rEff/sin(half) in from the vertex
 }
 // Build the rosette: a spinning GROUP of concentric flower rings, flanked by fixed
 // circle bands. Inserts before the bridge so layering stays right on a live rebuild.
@@ -766,7 +947,7 @@ function drawRosette() {
   rosetteBands.forEach(c => c.remove()); rosetteBands = []; rosetteGrp = null;
   const cx = W / 2, cy = holeCY();
   const rv0 = bodyRadius + rosetteGap, ringN = Math.max(1, Math.round(ringCount));
-  const peakOuter = rv0 + (ringN - 1) * ringSpacing + rosetteDepth;
+  const peakOuter = rosetteTipReach(rv0) + (ringN - 1) * ringSpacing;
   const before = bridgeGrp;   // null during buildSVG → append; the bridge during a live rebuild → insert before it
   // Filled backing between the inner- and outer-band radii — inserted first, so it
   // sits under the rings and both band circles. Drawn as a fat-stroked ring.
@@ -788,11 +969,21 @@ function drawRosette() {
   fg.style.transform = 'rotate(' + rosetteAngle + 'deg)';                    // static on (re)build; no animation
   for (let k = 0; k < ringN; k++) {
     const p = document.createElementNS(SVGNS, 'path');
-    p.setAttribute('d', rosettePath(cx, cy, rv0 + k * ringSpacing));
+    p.setAttribute('d', rosettePath(cx, cy, rv0, k * ringSpacing));
     p.setAttribute('fill', 'none'); p.setAttribute('stroke', rosetteCol);
     p.setAttribute('stroke-width', (rosetteW * Math.pow(ringTaper / 100, k)).toFixed(2));
     p.setAttribute('stroke-linejoin', 'round');
     fg.appendChild(p);
+  }
+  if (rosetteDots && rosetteDotR > 0 && Math.round(rosettePoints) >= 3) {
+    const n = Math.round(rosettePoints), rd = rv0 + 8.5;             // sits just inside each lobe tip
+    for (let i = 0; i < n; i++) {
+      const a = 2 * Math.PI * i / n - Math.PI / 2, c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', (cx + rd * Math.cos(a)).toFixed(2)); c.setAttribute('cy', (cy + rd * Math.sin(a)).toFixed(2));
+      c.setAttribute('r', rosetteDotR); c.setAttribute('fill', 'none');
+      c.setAttribute('stroke', rosetteCol); c.setAttribute('stroke-width', Math.max(1, rosetteW * 0.7));
+      fg.appendChild(c);
+    }
   }
   svg.insertBefore(fg, before); rosetteGrp = fg;
   if (outerBand) { const c = mkBandCircle(cx, cy, peakOuter + outerBandGap); svg.insertBefore(c, before); rosetteBands.push(c); }
@@ -851,7 +1042,8 @@ function ghostOpacity(k, env) {
 function buildSVG() {
   const svg = document.getElementById('svg');
   const rect = document.getElementById('stage').getBoundingClientRect();
-  const S = uiScale();
+  computeBoardScale();
+  const S = boardS;
   W = rect.width / S; H = rect.height / S;          // draw in logical units…
   document.getElementById('svg').setAttribute('viewBox', `0 0 ${W} ${H}`);   // …viewBox scales the whole board by S
   applyVOffset();
@@ -869,6 +1061,10 @@ function buildSVG() {
         <feGaussianBlur id="fdev-${i}" stdDeviation="0 0"/>
       </filter>`;
   }
+  defs += `
+    <pattern id="woodPat" patternUnits="userSpaceOnUse" width="${BRIDGE_TEXTURE.w}" height="${BRIDGE_TEXTURE.h}" patternTransform="rotate(${BRIDGE_TEXTURE.rotate})">
+      <image href="${BRIDGE_TEXTURE.src}" width="${BRIDGE_TEXTURE.w}" height="${BRIDGE_TEXTURE.h}"/>
+    </pattern>`;
   defs += '</defs>';
   svg.innerHTML = defs;
   mainPath = []; ghostEls = []; blurDev = []; grpEls = []; pinEls = [];
@@ -886,7 +1082,10 @@ function buildSVG() {
   const bgrp = document.createElementNS(SVGNS, 'g');
   const bpath = document.createElementNS(SVGNS, 'path');
   bpath.setAttribute('d', BRIDGE_PATH);
-  bgrp.appendChild(bpath); svg.appendChild(bgrp); bridgeGrp = bgrp;
+  bgrp.appendChild(bpath);
+  const bwood = document.createElementNS(SVGNS, 'path');   // wood grain over the plate, same outline
+  bwood.setAttribute('d', BRIDGE_PATH); bwood.setAttribute('fill', 'url(#woodPat)'); bwood.setAttribute('pointer-events', 'none'); bwood.style.mixBlendMode = BRIDGE_TEXTURE.blend;
+  bgrp.appendChild(bwood); svg.appendChild(bgrp); bridgeGrp = bgrp;
   applyBridge();
 
   // 3) Saddle line, above the pins (positioned/sized live by applySaddle)
@@ -960,10 +1159,12 @@ function hexToRgb(hex) {
   return r ? { r: parseInt(r[1],16), g: parseInt(r[2],16), b: parseInt(r[3],16) } : null;
 }
 function applyVOffset() {
-  document.getElementById('svg').style.transform = `translateY(${vOffset}px)`;
+  document.getElementById('svg').style.transform = `translateY(${vOff()}px)`;
 }
+function applyGrain() { document.getElementById('grain').style.opacity = grain / 100; }
 function applyBg() {
   document.body.style.background = `linear-gradient(${bgAngle}deg, ${bg}, ${bgCol2})`;
+  applyGrain();
 }
 function applyColors() {
   applyBg();
@@ -1001,7 +1202,7 @@ function resetStrings() {
   const lens = mainPath.map(p => p ? p.getTotalLength() : 0);
   // The string runs well above the viewport; only map the redraw to the on-screen
   // length (pin → top of stage) so the visible draw spans the whole phase.
-  const offTop = Math.max(0, H * 0.5 - vOffset / uiScale());
+  const offTop = Math.max(0, H * 0.5 - vOff() / boardS);
   (function frame() {
     if (myGen !== resetGen) return;              // a newer reset superseded this one
     const t = performance.now() - t0;
@@ -1130,12 +1331,87 @@ function applyHeader() {
 // Audio
 // ─────────────────────────────────────────────────────────────
 let audioCtx = null;
+let voice = 'harp';        // 'harp' = recorded concert harp, 'synth' = the oscillator voice tuned in the Sound tab
+let warmth = 9, soften = 100, room = 38;   // master polish (both voices): low boost dB, treble roll-off, reverb amount %
+let bus = null;            // shared output chain every note connects to
+let harpSet = null;        // decoded harp samples: [{midi, f0, buf}], null until ready (or if decoding fails)
+let harpLoading = null;
+let pluckWave = null;      // custom harmonic content, rebuilt whenever a harmonic slider moves
+// Overtone amplitudes above the (fixed) fundamental, as percent — tunable from the Sound panel.
+let harm2 = 28, harm3 = 14, harm4 = 7, harm5 = 4;
+let filterOpenMult = 6, filterCloseMult = 2, filterQ = 0.7;   // lowpass envelope: bright → dark over the tail
+let attackAmt = 35, attackSharp = 6, attackTime = 10;   // pluck "click": noise burst amount/brightness, and the tone's own rise time (ms)
 const stringFreqs = [440, 440];
 const activeNotes = [null, null]; // currently-ringing {osc,gain} per string, for re-pluck damping
 
+function rebuildPluckWave() {
+  if (!audioCtx) return;   // nothing to build against yet — initAudio() will build it on first use
+  const imag = new Float32Array([0, 1, harm2/100, harm3/100, harm4/100, harm5/100]);
+  pluckWave = audioCtx.createPeriodicWave(new Float32Array(imag.length), imag);
+}
+const NOTE_PC = {C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function loadHarp() {
+  if (harpLoading || !window.HARP_SAMPLES) return harpLoading;
+  harpLoading = Promise.all(Object.entries(window.HARP_SAMPLES).map(async ([name, v]) => {
+    const m = name.match(/^([A-G]#?)(\d)$/);
+    const bin = atob(v.b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const buf = await audioCtx.decodeAudioData(u.buffer);
+    const d = buf.getChannelData(0); let pk = 0;
+    for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+    if (pk > 0) for (let i = 0; i < d.length; i++) d[i] *= 0.9 / pk;   // level-match the samples
+    return { midi: 12 * (+m[2] + 1) + NOTE_PC[m[1]], f0: v.f0, buf };
+  })).then(set => { harpSet = set; }).catch(() => { harpSet = null; });   // no AAC support → synth fallback
+  return harpLoading;
+}
+// Everything plays through one small chain: a low-shelf boost (body), a treble roll-off
+// (takes the edge off), and a touch of room reverb. None of it shifts pitch.
+function buildBus() {
+  const input = audioCtx.createGain(), low = audioCtx.createBiquadFilter(), lp = audioCtx.createBiquadFilter();
+  const dry = audioCtx.createGain(), wet = audioCtx.createGain(), verb = audioCtx.createConvolver();
+  low.type = 'lowshelf'; low.frequency.value = 250;
+  lp.type = 'lowpass'; lp.Q.value = 0.5;
+  const sr = audioCtx.sampleRate, len = Math.floor(sr * 1.3), ir = audioCtx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c); let z = 0;
+    for (let i = 0; i < len; i++) { z += 0.35 * ((Math.random() * 2 - 1) - z); d[i] = z * Math.pow(1 - i / len, 3); }   // dark, fast-decaying room
+  }
+  verb.buffer = ir;
+  input.connect(low); low.connect(lp); lp.connect(dry); dry.connect(audioCtx.destination);
+  lp.connect(verb); verb.connect(wet); wet.connect(audioCtx.destination);
+  bus = { input, low, lp, wet };
+  applyBus();
+}
+function applyBus() {
+  if (!bus) return;
+  bus.low.gain.value = warmth;
+  bus.lp.frequency.value = 18000 * Math.pow(0.12, soften / 100);   // 0 = wide open, 100 = ~2 kHz
+  bus.wet.gain.value = room / 100 * 0.8;
+}
 function initAudio() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!bus) buildBus();
+  loadHarp();
+  if (!pluckWave) rebuildPluckWave();
   if (audioCtx.state === 'suspended') audioCtx.resume(); // fire-and-forget pre-warm
+}
+// Nearest recording, resampled to the exact target pitch. The rate uses the sample's MEASURED
+// fundamental, because the recordings are several cents off their note names.
+function playHarp(freq, idx) {
+  const now = audioCtx.currentTime, tm = 69 + 12 * Math.log2(freq / 440);
+  let best = harpSet[0];
+  for (const s of harpSet) if (Math.abs(s.midi - tm) < Math.abs(best.midi - tm)) best = s;
+  const src = audioCtx.createBufferSource(), gain = audioCtx.createGain();
+  src.buffer = best.buf; src.playbackRate.value = freq / best.f0;
+  gain.gain.setValueAtTime(0.5, now);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + soundTail * 2.5);   // ring length scales the natural decay
+  src.connect(gain); gain.connect(bus.input);
+  src.start(now); src.stop(now + soundTail * 2.5 + 0.08);
+  if (idx != null) {
+    const note = { osc: src, gain };
+    activeNotes[idx] = note;
+    src.onended = () => { if (activeNotes[idx] === note) activeNotes[idx] = null; };
+  }
 }
 async function playTone(freq, idx) {
   initAudio();
@@ -1155,16 +1431,39 @@ async function playTone(freq, idx) {
       prev.osc.stop(now + 0.08);
     } catch(e) {}
   }
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.type = 'sine';                                          // clean tone (matches the piano prototype)
+  if (voice === 'harp') {
+    if (harpLoading) await harpLoading;
+    if (harpSet && harpSet.length) { playHarp(freq, idx); return; }
+  }
+  const osc = audioCtx.createOscillator(), filter = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+  osc.connect(filter); filter.connect(gain); gain.connect(bus.input);
+  osc.setPeriodicWave(pluckWave);                             // soft overtones instead of a bare sine
   osc.frequency.setValueAtTime(freq, now);                    // no pitch glide
+  filter.type = 'lowpass'; filter.Q.value = filterQ;
+  filter.frequency.setValueAtTime(freq * filterOpenMult, now);                          // bright at the pluck
+  filter.frequency.exponentialRampToValueAtTime(freq * filterCloseMult, now + soundTail); // darkens as it rings out
   gain.gain.value = 0; // ensure 0 before any scheduled ramps
   gain.gain.setValueAtTime(0, now);
-  gain.gain.linearRampToValueAtTime(0.34, now + 0.028);                        // soft attack
+  gain.gain.linearRampToValueAtTime(0.34, now + attackTime / 1000);            // soft attack
   gain.gain.exponentialRampToValueAtTime(0.22, now + Math.min(0.35, soundTail * 0.3)); // body
   gain.gain.exponentialRampToValueAtTime(0.0008, now + soundTail);             // tail (tunable)
   osc.start(now); osc.stop(now + soundTail + 0.08);
+  // The "click" — a brief filtered noise burst standing in for a nail/pick scrape.
+  // A plain tone has no broadband content at all, which is most of why it reads as synthetic.
+  if (attackAmt > 0) {
+    const nDur = 0.015;
+    const nBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * nDur), audioCtx.sampleRate);
+    const nData = nBuf.getChannelData(0);
+    for (let i = 0; i < nData.length; i++) nData[i] = (Math.random() * 2 - 1) * (1 - i / nData.length);
+    const noise = audioCtx.createBufferSource(), nFilter = audioCtx.createBiquadFilter(), nGain = audioCtx.createGain();
+    noise.buffer = nBuf;
+    nFilter.type = 'bandpass'; nFilter.Q.value = 0.9;
+    nFilter.frequency.value = Math.min(9000, freq * attackSharp);
+    nGain.gain.setValueAtTime((attackAmt / 100) * 0.5, now);
+    nGain.gain.exponentialRampToValueAtTime(0.0008, now + nDur);
+    noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(bus.input);
+    noise.start(now);
+  }
   if (idx != null) {
     const note = { osc, gain };
     activeNotes[idx] = note;
@@ -1212,13 +1511,13 @@ const ptr = { active: false, idx: -1, skip: -1, grabFx: 0, startX: 0, lastFx: 0,
 const stringX     = i => W * xRatio(i);
 const strumSlipPx = () => strumSlip * spacing;      // drag distance before a held string slips off
 const canCatch    = j => !(j === 1 && !played[0]);  // target stays locked until the reference has sounded
-const belowBoard  = localY => localY / uiScale() > strBotY() + vOffset / uiScale() + pinR;
+const belowBoard  = localY => localY / boardS > strBotY() + vOff() / boardS + pinR;
 function bendHeld(fx) {                               // bend follows the drag FROM the contact point (no snap)
   cx[ptr.idx] = Math.max(-bowAmount, Math.min(bowAmount, fx - ptr.grabFx));
   redraw(ptr.idx);
 }
 function grabString(j, fx, localY) {                 // catch string j at the finger
-  grabY[j] = (localY - vOffset) / uiScale();
+  grabY[j] = (localY - vOff()) / boardS;
   if (vib[j]) { vibGen[j]++; vib[j] = false; cx[j] = 0; redraw(j); }   // silence a still-ringing string
   ptr.idx = j; ptr.grabFx = fx; bendHeld(fx);        // grabFx = contact point → starts at rest, no yank
 }
@@ -1233,9 +1532,9 @@ function nearestString(clientX, localY) {
   // the string's hit area would span the whole stage height. (SVG is shifted by
   // vOffset, so the pin sits at strBotY() + vOffset in stage-local coords.)
   // Geometry is logical (viewBox scales by uiScale) — map the touch coords in.
-  const S = uiScale();
+  const S = boardS;
   clientX /= S;
-  if (localY != null && localY / S > strBotY() + vOffset / S + pinR) return -1;
+  if (localY != null && localY / S > strBotY() + vOff() / S + pinR) return -1;
   let best = -1, dist = Infinity;
   for (let i = 0; i < NUM_STRINGS; i++) {
     const d = Math.abs(clientX - W * xRatio(i));
@@ -1250,22 +1549,22 @@ function onDown(clientX, clientY) {
   const localY = clientY - ptr.stageTop;
   if (belowBoard(localY)) return;              // presses below the strings don't start a gesture
   ptr.active = true; ptr.idx = -1; ptr.skip = -1;
-  ptr.startX = clientX; ptr.lastFx = clientX / uiScale(); ptr.lastY = localY; ptr.moved = false;
+  ptr.startX = clientX; ptr.lastFx = clientX / boardS; ptr.lastY = localY; ptr.moved = false;
   // Grab a string right under the finger (tap/pull); otherwise the drag stays free to
   // catch strings as it sweeps across them.
   const i = nearestString(clientX, localY);
-  if (i >= 0 && canCatch(i)) grabString(i, clientX / uiScale(), localY);
+  if (i >= 0 && canCatch(i)) grabString(i, clientX / boardS, localY);
 }
 function onMove(clientX, clientY) {
   if (!ptr.active) return;
-  const fx = clientX / uiScale();
+  const fx = clientX / boardS;
   const localY = clientY != null ? clientY - ptr.stageTop : ptr.lastY;
   ptr.lastY = localY;
   if (Math.abs(clientX - ptr.startX) > 4) ptr.moved = true;
   // Holding a string: apex follows the finger's y, bend follows its x, and it slips
   // off once dragged far enough.
   if (ptr.idx >= 0) {
-    grabY[ptr.idx] = Math.min(strBotY() - 4, (localY - vOffset) / uiScale());   // bend where the finger is
+    grabY[ptr.idx] = Math.min(strBotY() - 4, (localY - vOff()) / boardS);   // bend where the finger is
     bendHeld(fx);
     if (Math.abs(fx - ptr.grabFx) >= strumSlipPx()) slipHeld();                 // slipped once dragged far enough
   }
@@ -1638,6 +1937,20 @@ document.getElementById('pClose').addEventListener('click', closePanel);
 }
 
 // Collapsible sections
+function setVoice(v) {
+  voice = v;
+  document.getElementById('pVoiceHarp').classList.toggle('sel', v === 'harp');
+  document.getElementById('pVoiceSynth').classList.toggle('sel', v === 'synth');
+  document.getElementById('synthControls').classList.toggle('off', v === 'harp');
+}
+function setPanelTab(name) {
+  const vis = name === 'visuals';
+  document.getElementById('tab-visuals').style.display = vis ? '' : 'none';
+  document.getElementById('tab-sound').style.display   = vis ? 'none' : '';
+  document.getElementById('tabVisuals').classList.toggle('sel', vis);
+  document.getElementById('tabSound').classList.toggle('sel', !vis);
+}
+
 function toggleSec(id) {
   const body  = document.getElementById('sec-' + id);
   const arrow = document.getElementById('arr-' + id);
@@ -1650,6 +1963,7 @@ function currentVis() {
     bg, bgCol2, bgAngle, strCol, strW, mutedCol, mutedOpacity, mutedBlend, pinR, pinCol, pinHoleR, pinHoleCol,
     spacing,
     bodyColor, bodyCol2, bodyRadius, holePos, bowAmount, vibBlurAmt, vibSustain, resetMs, soundTail,
+    voice, warmth, soften, room, harm2, harm3, harm4, harm5, filterOpenMult, filterCloseMult, filterQ, attackAmt, attackSharp, attackTime,
     rosetteCol, rosettePoints, rosetteDepth, rosetteRoundOut, rosetteRoundIn, rosetteGap, rosetteW,
     ringCount, ringSpacing, ringTaper, innerBand, innerBandGap, outerBand, outerBandGap, bandW, bandCol, bandFill, bandFillCol,
     bridgeW, bridgeCol,
@@ -1659,7 +1973,7 @@ function currentVis() {
     toastHold, toastFade,
     hdrFont, bestSize, bestOp,
     bestGap, hdrTop, hdrBtnCol, hdrBtnBorder, hdrBtnSize, hdrBtnStroke, redoGlyphSize, chipTextSize,
-    vOffset
+    vOffset, rosetteDots, rosetteDotR, grain, rosetteCornerOut, rosetteCornerIn
   };
 }
 
@@ -1685,6 +1999,8 @@ function syncPanel() {
   g('pRosCol').value   = rosetteCol;
   g('pRosPts').value   = rosettePoints; g('pRosPtsV').textContent   = rosettePoints;
   g('pRosDepth').value = rosetteDepth;  g('pRosDepthV').textContent = rosetteDepth + 'px';
+  g('pRosCornerOut').value = rosetteCornerOut; g('pRosCornerOutV').textContent = rosetteCornerOut + 'px';
+  g('pRosCornerIn').value  = rosetteCornerIn;  g('pRosCornerInV').textContent  = rosetteCornerIn + 'px';
   g('pRosRoundOut').value = rosetteRoundOut; g('pRosRoundOutV').textContent = rosetteRoundOut + '%';
   g('pRosRoundIn').value  = rosetteRoundIn;  g('pRosRoundInV').textContent  = rosetteRoundIn + '%';
   g('pRosGap').value   = rosetteGap;    g('pRosGapV').textContent   = rosetteGap + 'px';
@@ -1711,7 +2027,21 @@ function syncPanel() {
   g('pSustain').value  = vibSustain;    g('pSustainV').textContent   = vibSustain;
   g('pGrab').value     = grabZone;      g('pGrabV').textContent      = grabZone + 'px';
   g('pResetMs').value  = resetMs;       g('pResetMsV').textContent   = resetMs ? resetMs + 'ms' : 'off';
+  setVoice(voice);
+  g('pWarmth').value = warmth;  g('pWarmthV').textContent = '+' + warmth + 'dB';
+  g('pSoften').value = soften;  g('pSoftenV').textContent = soften + '%';
+  g('pRoom').value   = room;    g('pRoomV').textContent   = room + '%';
   g('pTail').value     = soundTail;     g('pTailV').textContent      = soundTail.toFixed(1) + 's';
+  g('pHarm2').value    = harm2;         g('pHarm2V').textContent     = harm2 + '%';
+  g('pHarm3').value    = harm3;         g('pHarm3V').textContent     = harm3 + '%';
+  g('pHarm4').value    = harm4;         g('pHarm4V').textContent     = harm4 + '%';
+  g('pHarm5').value    = harm5;         g('pHarm5V').textContent     = harm5 + '%';
+  g('pFiltOpen').value = filterOpenMult;   g('pFiltOpenV').textContent  = filterOpenMult + '×';
+  g('pFiltClose').value= filterCloseMult;  g('pFiltCloseV').textContent = filterCloseMult + '×';
+  g('pFiltQ').value    = filterQ;          g('pFiltQV').textContent     = filterQ.toFixed(1);
+  g('pAttackAmt').value   = attackAmt;     g('pAttackAmtV').textContent    = attackAmt + '%';
+  g('pAttackSharp').value = attackSharp;   g('pAttackSharpV').textContent  = attackSharp;
+  g('pAttackTime').value  = attackTime;    g('pAttackTimeV').textContent   = attackTime + 'ms';
   g('pBtnColor').value = btnColor;
   g('pBtnDimCol').value = btnDimCol;
   g('pBtnPressBg').value = btnPressBg;
@@ -1740,6 +2070,8 @@ function syncPanel() {
   g('pRedoSize').value   = redoGlyphSize; g('pRedoSizeV').textContent     = redoGlyphSize + 'px';
   g('pChipSize').value   = chipTextSize;  g('pChipSizeV').textContent     = chipTextSize + 'px';
   g('pBestGap').value    = bestGap;     g('pBestGapV').textContent      = bestGap + 'px';
+  g('pGrain').value = grain; g('pGrainV').textContent = grain + '%';
+  g('pRosDots').checked = rosetteDots; g('pRosDotR').value = rosetteDotR; g('pRosDotRV').textContent = rosetteDotR + 'px';
   g('pVOff').value     = vOffset;       g('pVOffV').textContent      = vOffset + 'px';
   g('pJson').value = JSON.stringify(currentVis());
 }
@@ -1788,6 +2120,20 @@ function loadVis() {
     if (s.vibSustain  != null) vibSustain  = +s.vibSustain;
     if (s.resetMs     != null) resetMs     = +s.resetMs;
     if (s.soundTail   != null) soundTail   = +s.soundTail;
+    if (s.harm2       != null) harm2       = +s.harm2;
+    if (s.harm3       != null) harm3       = +s.harm3;
+    if (s.harm4       != null) harm4       = +s.harm4;
+    if (s.harm5       != null) harm5       = +s.harm5;
+    if (s.filterOpenMult  != null) filterOpenMult  = +s.filterOpenMult;
+    if (s.filterCloseMult != null) filterCloseMult = +s.filterCloseMult;
+    if (s.filterQ          != null) filterQ         = +s.filterQ;
+    if (s.attackAmt   != null) attackAmt   = +s.attackAmt;
+    if (s.attackSharp != null) attackSharp = +s.attackSharp;
+    if (s.attackTime  != null) attackTime  = +s.attackTime;
+    if (s.voice === 'harp' || s.voice === 'synth') voice = s.voice;
+    if (s.warmth != null) warmth = +s.warmth;
+    if (s.soften != null) soften = +s.soften;
+    if (s.room   != null) room   = +s.room;
     if (s.saddleYOff  != null) saddleYOff  = +s.saddleYOff;
     if (s.saddleWFrac != null) saddleWFrac = +s.saddleWFrac;
     if (s.saddleThick != null) saddleThick = +s.saddleThick;
@@ -1823,6 +2169,11 @@ function loadVis() {
     if (s.redoGlyphSize != null) redoGlyphSize = +s.redoGlyphSize;
     if (s.chipTextSize  != null) chipTextSize  = +s.chipTextSize;
     if (s.vOffset     != null) vOffset     = +s.vOffset;
+    if (s.rosetteDots != null) rosetteDots = !!s.rosetteDots;
+    if (s.rosetteDotR != null) rosetteDotR = +s.rosetteDotR;
+    if (s.grain       != null) grain       = +s.grain;
+    if (s.rosetteCornerOut != null) rosetteCornerOut = +s.rosetteCornerOut;
+    if (s.rosetteCornerIn  != null) rosetteCornerIn  = +s.rosetteCornerIn;
   } catch(e) {}
 }
 function saveVis() { localStorage.setItem(LS_VIS, JSON.stringify(currentVis())); }
@@ -1869,6 +2220,20 @@ function applyVisObj(s) {
   if (s.vibSustain  != null) vibSustain  = +s.vibSustain;
   if (s.resetMs     != null) resetMs     = +s.resetMs;
   if (s.soundTail   != null) soundTail   = +s.soundTail;
+  if (s.harm2       != null) harm2       = +s.harm2;
+  if (s.harm3       != null) harm3       = +s.harm3;
+  if (s.harm4       != null) harm4       = +s.harm4;
+  if (s.harm5       != null) harm5       = +s.harm5;
+  if (s.filterOpenMult  != null) filterOpenMult  = +s.filterOpenMult;
+  if (s.filterCloseMult != null) filterCloseMult = +s.filterCloseMult;
+  if (s.filterQ          != null) filterQ         = +s.filterQ;
+  if (s.attackAmt   != null) attackAmt   = +s.attackAmt;
+  if (s.attackSharp != null) attackSharp = +s.attackSharp;
+  if (s.attackTime  != null) attackTime  = +s.attackTime;
+  if (s.voice === 'harp' || s.voice === 'synth') voice = s.voice;
+  if (s.warmth != null) warmth = +s.warmth;
+  if (s.soften != null) soften = +s.soften;
+  if (s.room   != null) room   = +s.room;
   if (s.saddleYOff  != null) saddleYOff  = +s.saddleYOff;
   if (s.saddleWFrac != null) saddleWFrac = +s.saddleWFrac;
   if (s.saddleThick != null) saddleThick = +s.saddleThick;
@@ -1904,6 +2269,11 @@ function applyVisObj(s) {
   if (s.redoGlyphSize != null) redoGlyphSize = +s.redoGlyphSize;
   if (s.chipTextSize  != null) chipTextSize  = +s.chipTextSize;
   if (s.vOffset     != null) vOffset     = +s.vOffset;
+  if (s.rosetteDots != null) rosetteDots = !!s.rosetteDots;
+  if (s.rosetteDotR != null) rosetteDotR = +s.rosetteDotR;
+  if (s.grain       != null) grain       = +s.grain;
+  if (s.rosetteCornerOut != null) rosetteCornerOut = +s.rosetteCornerOut;
+  if (s.rosetteCornerIn  != null) rosetteCornerIn  = +s.rosetteCornerIn;
 }
 
 // Live inputs
@@ -1928,6 +2298,8 @@ on('pBodyY',     e => { holePos    = +e.target.value; document.getElementById('p
 on('pRosCol',    e => { rosetteCol   = e.target.value; applyRosette(); });
 on('pRosPts',    e => { rosettePoints= +e.target.value; document.getElementById('pRosPtsV').textContent  = rosettePoints; applyRosette(); });
 on('pRosDepth',  e => { rosetteDepth = +e.target.value; document.getElementById('pRosDepthV').textContent= rosetteDepth+'px'; applyRosette(); });
+on('pRosCornerOut', e => { rosetteCornerOut = +e.target.value; document.getElementById('pRosCornerOutV').textContent = rosetteCornerOut+'px'; applyRosette(); });
+on('pRosCornerIn',  e => { rosetteCornerIn  = +e.target.value; document.getElementById('pRosCornerInV').textContent  = rosetteCornerIn+'px';  applyRosette(); });
 on('pRosRoundOut', e => { rosetteRoundOut = +e.target.value; document.getElementById('pRosRoundOutV').textContent = rosetteRoundOut+'%'; applyRosette(); });
 on('pRosRoundIn',  e => { rosetteRoundIn  = +e.target.value; document.getElementById('pRosRoundInV').textContent  = rosetteRoundIn+'%';  applyRosette(); });
 on('pRosGap',    e => { rosetteGap   = +e.target.value; document.getElementById('pRosGapV').textContent  = rosetteGap+'px'; applyRosette(); });
@@ -1955,6 +2327,19 @@ on('pSustain',   e => { vibSustain = +e.target.value; document.getElementById('p
 on('pGrab',      e => { grabZone   = +e.target.value; document.getElementById('pGrabV').textContent    = grabZone+'px'; });
 on('pResetMs',   e => { resetMs    = +e.target.value; document.getElementById('pResetMsV').textContent = resetMs ? resetMs+'ms' : 'off'; resetStrings(); });
 on('pTail',      e => { soundTail  = +e.target.value; document.getElementById('pTailV').textContent    = soundTail.toFixed(1)+'s'; });
+on('pWarmth', e => { warmth = +e.target.value; document.getElementById('pWarmthV').textContent = '+'+warmth+'dB'; applyBus(); });
+on('pSoften', e => { soften = +e.target.value; document.getElementById('pSoftenV').textContent = soften+'%'; applyBus(); });
+on('pRoom',   e => { room   = +e.target.value; document.getElementById('pRoomV').textContent   = room+'%'; applyBus(); });
+on('pHarm2', e => { harm2 = +e.target.value; document.getElementById('pHarm2V').textContent = harm2+'%'; rebuildPluckWave(); });
+on('pHarm3', e => { harm3 = +e.target.value; document.getElementById('pHarm3V').textContent = harm3+'%'; rebuildPluckWave(); });
+on('pHarm4', e => { harm4 = +e.target.value; document.getElementById('pHarm4V').textContent = harm4+'%'; rebuildPluckWave(); });
+on('pHarm5', e => { harm5 = +e.target.value; document.getElementById('pHarm5V').textContent = harm5+'%'; rebuildPluckWave(); });
+on('pFiltOpen',  e => { filterOpenMult  = +e.target.value; document.getElementById('pFiltOpenV').textContent  = filterOpenMult+'×'; });
+on('pFiltClose', e => { filterCloseMult = +e.target.value; document.getElementById('pFiltCloseV').textContent = filterCloseMult+'×'; });
+on('pFiltQ',     e => { filterQ = +e.target.value; document.getElementById('pFiltQV').textContent = filterQ.toFixed(1); });
+on('pAttackAmt',   e => { attackAmt   = +e.target.value; document.getElementById('pAttackAmtV').textContent   = attackAmt+'%'; });
+on('pAttackSharp', e => { attackSharp = +e.target.value; document.getElementById('pAttackSharpV').textContent = attackSharp; });
+on('pAttackTime',  e => { attackTime  = +e.target.value; document.getElementById('pAttackTimeV').textContent  = attackTime+'ms'; });
 on('pBtnColor',  e => { btnColor   = e.target.value; applyButtonStyles(); });
 on('pBtnDimCol', e => { btnDimCol  = e.target.value; applyButtonStyles(); });
 on('pBtnPressBg',e => { btnPressBg = e.target.value; applyButtonStyles(); });
@@ -1983,6 +2368,9 @@ on('pHdrBtnStroke',e => { hdrBtnStroke = +e.target.value; document.getElementByI
 on('pRedoSize',    e => { redoGlyphSize= +e.target.value; document.getElementById('pRedoSizeV').textContent = redoGlyphSize+'px'; applyHeader(); });
 on('pChipSize',    e => { chipTextSize = +e.target.value; document.getElementById('pChipSizeV').textContent = chipTextSize+'px'; applyHeader(); });
 on('pBestGap',     e => { bestGap      = +e.target.value; document.getElementById('pBestGapV').textContent = bestGap+'px'; applyHeader(); });
+on('pGrain', e => { grain = +e.target.value; document.getElementById('pGrainV').textContent = grain+'%'; applyGrain(); });
+on('pRosDots', e => { rosetteDots = e.target.checked; drawRosette(); });
+on('pRosDotR', e => { rosetteDotR = +e.target.value; document.getElementById('pRosDotRV').textContent = rosetteDotR+'px'; drawRosette(); });
 on('pVOff',      e => { vOffset    = +e.target.value; document.getElementById('pVOffV').textContent     = vOffset+'px'; applyVOffset(); });
 
 // Keep textarea live when any slider moves
@@ -2004,13 +2392,33 @@ document.getElementById('pCopy').addEventListener('click', () => {
     .then(() => { const b=document.getElementById('pCopy'); b.textContent='COPIED ✓'; setTimeout(()=>b.textContent='COPY',1500); })
     .catch(() => { const ta=document.getElementById('pJson'); ta.select(); document.execCommand('copy'); });
 });
+// Sound-only snapshot — everything in the Sound tab, none of the Visuals-tab clutter.
+function soundVis() {
+  return { voice, warmth, soften, room, soundTail, harm2, harm3, harm4, harm5, filterOpenMult, filterCloseMult, filterQ, attackAmt, attackSharp, attackTime };
+}
+document.getElementById('pCopySound').addEventListener('click', () => {
+  const text = JSON.stringify(soundVis());
+  const b = document.getElementById('pCopySound');
+  const done = () => { b.textContent = 'COPIED ✓'; setTimeout(() => b.textContent = 'COPY', 1500); };
+  navigator.clipboard.writeText(text).then(done).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    done();
+  });
+});
 document.getElementById('pApply').addEventListener('click', () => {
   try {
     applyVisObj(JSON.parse(document.getElementById('pJson').value));
     syncPanel(); applyBg(); applyColors(); applyStringWidth();
-    applyBody(); applyHeader(); applyButtonStyles(); buildSVG();
+    applyBody(); applyHeader(); applyButtonStyles(); buildSVG(); rebuildPluckWave(); applyBus(); applyGrain();
   } catch(e) {}
 });
+document.getElementById('pVoiceHarp').addEventListener('click', () => setVoice('harp'));
+document.getElementById('pVoiceSynth').addEventListener('click', () => setVoice('synth'));
+document.getElementById('pTestLow').addEventListener('click', () => playTone(261.63, null));
+document.getElementById('pTestHigh').addEventListener('click', () => playTone(987.77, null));
 
 // ─────────────────────────────────────────────────────────────
 // Init
