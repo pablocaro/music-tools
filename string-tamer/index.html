@@ -4,19 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>String Tamer</title>
-  <script type="module" crossorigin src="./assets/index-2Cbqr0zC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-ChMXZhiU.css">
+<!-- the loader stands on its own: it's there before the design and the code, and when one of them never comes -->
+<style>body{background:#080807}#loading{z-index:99;color:#fff;text-align:center;background:#080807;font-family:sans-serif;position:fixed;inset:0}:where(#loading){padding-top:30vh}:where(#loading svg){fill:none;stroke:#e6cb7c;stroke-width:2.4px;width:72px;height:72px}:where(#loading .rise){display:none}</style>
+<script>
+/* the language: Spanish when the browser is in Spanish (src/text.js has the words). Then no browser should translate it */
+window.gameLang=(function(){var q=/[?&]lang=(en|es)\b/.exec(location.search), l=q?q[1]:/^es\b/i.test(navigator.language||'')?'es':'en';
+  if(l==='es'){document.documentElement.lang='es';document.documentElement.setAttribute('translate','no')}return l})();
+/* Something went wrong before the game was there. A file that didn't come (a dropped connection, or an old copy of this page asking for files that a newer
+   version replaced): load the page again, once. Then, or when it can't start, say so instead of loading forever */
+(function(){
+  var es=window.gameLang==='es', KEY='st-again', store=function(v){try{if(v===undefined)return sessionStorage.getItem(KEY);v===null?sessionStorage.removeItem(KEY):sessionStorage.setItem(KEY,v);return true}catch(_){return v===undefined?'1':false}};
+  function stop(text){var l=document.getElementById('loading');if(!l){document.addEventListener('DOMContentLoaded',function(){stop(text)});return}
+    l.className='stop';document.getElementById('ldT').textContent=text;document.getElementById('ldB').hidden=false}
+  function fresh(){location.replace(location.pathname+'?v='+Date.now()+location.hash)}
+  window.gameReady=function(){store(null);window.removeEventListener('error',bad,true)};
+  function bad(e){var t=e.target, file=t&&(t.tagName==='SCRIPT'||t.tagName==='LINK');
+    if(t&&t!==window&&!file)return;   /* a picture or so: no reason to stop */
+    if(file){if(!store()&&store('1'))return fresh();return stop(es?'Una parte del juego no cargó. Revisa tu conexión.':'Part of the game didn’t load. Check your connection.')}
+    if((e.filename||'').indexOf(location.origin)!==0||/stop/.test((document.getElementById('loading')||{}).className))return;   /* a browser extension's */
+    var m=String(e.message||'');
+    if(/ResizeObserver/.test(m))return;   /* only a notice: sizes changed twice in one picture. It stopped the game once (Dec 29, 2026) */
+    stop(/webgl/i.test(m)?(es?'Este navegador no puede mostrar la guitarra en 3D. Prueba con otro navegador u otro dispositivo.':'This browser can’t show the 3D guitar. Try another browser, or another device.'):(es?'String Tamer no pudo iniciar aquí. Prueba con otro navegador o actualiza este.':'String Tamer couldn’t start here. Try another browser, or update this one.'))}
+  window.addEventListener('error',bad,true);
+  document.addEventListener('click',function(e){if(e.target.id==='ldB')fresh()});
+})();
+</script>
+  <script type="module" crossorigin src="./assets/index-F5gpXUmw.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CPAOnUjM.css">
 </head>
 <body>
 <canvas id="c" aria-label="3D guitar headstock with six tuners. Drag a tuner button up or down to turn it."></canvas>
 <div id="vig"></div><div id="grain"></div>
 <!-- the icon (src/icons/guitar.svg) is written out here, so it is there with the first paint -->
-<div id="loading" role="status" aria-label="Loading"><div class="ld" aria-hidden="true"><svg viewBox="0 0 48 48"><g id="ldG"><path d="M25.9434 24.4562L34.4274 15.9722"/><path d="M34.4277 15.9721C35.1779 15.2221 35.5995 14.2049 35.5997 13.1441V10.8001C35.5997 10.0303 35.8217 9.2768 36.2393 8.63007C36.6568 7.98335 37.2521 7.47085 37.9537 7.15408L42.7797 4.98008C43.1492 4.81584 43.5597 4.76742 43.9572 4.84121C44.3547 4.915 44.7205 5.10752 45.0064 5.3934C45.2923 5.67929 45.4848 6.04509 45.5586 6.4426C45.6324 6.84011 45.584 7.25064 45.4197 7.62008L43.2437 12.4441C42.9274 13.1457 42.4153 13.7413 41.769 14.1591C41.1226 14.577 40.3694 14.7996 39.5997 14.8001H37.5997C37.0175 14.7519 36.4318 14.8319 35.8838 15.0344C35.3358 15.2369 34.8388 15.5569 34.4277 15.9721Z"/><path d="M13.5996 32.8L17.5996 36.8"/><path d="M18.0596 20.4998C18.5679 19.2741 19.4682 18.2514 20.6196 17.5918C20.916 17.4219 21.251 17.3307 21.5926 17.327C21.9343 17.3233 22.2712 17.4072 22.5712 17.5706C22.8712 17.7341 23.1243 17.9716 23.3065 18.2607C23.4886 18.5498 23.5937 18.8807 23.6116 19.2218C23.716 21.1946 24.5467 23.059 25.9436 24.4559C27.3405 25.8528 29.2048 26.6834 31.1776 26.7878C31.5188 26.8058 31.8497 26.9108 32.1387 27.093C32.4278 27.2751 32.6654 27.5283 32.8288 27.8283C32.9923 28.1283 33.0761 28.4652 33.0724 28.8068C33.0687 29.1485 32.9775 29.4834 32.8076 29.7798C32.148 30.9313 31.1254 31.8316 29.8996 32.3398L28.0596 33.0998C27.3297 33.4043 26.7065 33.9183 26.2686 34.5769C25.8308 35.2354 25.598 36.009 25.5996 36.7998C25.5996 38.9216 24.7568 40.9564 23.2565 42.4567C21.7562 43.957 19.7213 44.7998 17.5996 44.7998C14.417 44.7998 11.3648 43.5356 9.11433 41.2851C6.86389 39.0347 5.59961 35.9824 5.59961 32.7998C5.59961 30.6781 6.44246 28.6433 7.94276 27.143C9.44305 25.6427 11.4779 24.7998 13.5996 24.7998C14.3904 24.8015 15.164 24.5687 15.8226 24.1308C16.4811 23.693 16.9951 23.0697 17.2996 22.3398L18.0596 20.4998Z"/></g></svg><div class="rise"><svg viewBox="0 0 48 48"><use href="#ldG"/></svg></div></div></div>
+<div id="loading" role="status" aria-label="Loading"><div class="ld" aria-hidden="true"><svg viewBox="0 0 48 48"><g id="ldG"><path d="M25.9434 24.4562L34.4274 15.9722"/><path d="M34.4277 15.9721C35.1779 15.2221 35.5995 14.2049 35.5997 13.1441V10.8001C35.5997 10.0303 35.8217 9.2768 36.2393 8.63007C36.6568 7.98335 37.2521 7.47085 37.9537 7.15408L42.7797 4.98008C43.1492 4.81584 43.5597 4.76742 43.9572 4.84121C44.3547 4.915 44.7205 5.10752 45.0064 5.3934C45.2923 5.67929 45.4848 6.04509 45.5586 6.4426C45.6324 6.84011 45.584 7.25064 45.4197 7.62008L43.2437 12.4441C42.9274 13.1457 42.4153 13.7413 41.769 14.1591C41.1226 14.577 40.3694 14.7996 39.5997 14.8001H37.5997C37.0175 14.7519 36.4318 14.8319 35.8838 15.0344C35.3358 15.2369 34.8388 15.5569 34.4277 15.9721Z"/><path d="M13.5996 32.8L17.5996 36.8"/><path d="M18.0596 20.4998C18.5679 19.2741 19.4682 18.2514 20.6196 17.5918C20.916 17.4219 21.251 17.3307 21.5926 17.327C21.9343 17.3233 22.2712 17.4072 22.5712 17.5706C22.8712 17.7341 23.1243 17.9716 23.3065 18.2607C23.4886 18.5498 23.5937 18.8807 23.6116 19.2218C23.716 21.1946 24.5467 23.059 25.9436 24.4559C27.3405 25.8528 29.2048 26.6834 31.1776 26.7878C31.5188 26.8058 31.8497 26.9108 32.1387 27.093C32.4278 27.2751 32.6654 27.5283 32.8288 27.8283C32.9923 28.1283 33.0761 28.4652 33.0724 28.8068C33.0687 29.1485 32.9775 29.4834 32.8076 29.7798C32.148 30.9313 31.1254 31.8316 29.8996 32.3398L28.0596 33.0998C27.3297 33.4043 26.7065 33.9183 26.2686 34.5769C25.8308 35.2354 25.598 36.009 25.5996 36.7998C25.5996 38.9216 24.7568 40.9564 23.2565 42.4567C21.7562 43.957 19.7213 44.7998 17.5996 44.7998C14.417 44.7998 11.3648 43.5356 9.11433 41.2851C6.86389 39.0347 5.59961 35.9824 5.59961 32.7998C5.59961 30.6781 6.44246 28.6433 7.94276 27.143C9.44305 25.6427 11.4779 24.7998 13.5996 24.7998C14.3904 24.8015 15.164 24.5687 15.8226 24.1308C16.4811 23.693 16.9951 23.0697 17.2996 22.3398L18.0596 20.4998Z"/></g></svg><div class="rise"><svg viewBox="0 0 48 48"><use href="#ldG"/></svg></div></div><p id="ldT">Still loading…</p><button id="ldB" hidden>Try again</button></div>
+<script>if(gameLang==='es'){document.getElementById('loading').setAttribute('aria-label','Cargando');document.getElementById('ldT').textContent='Sigue cargando…';document.getElementById('ldB').textContent='Reintentar'}</script>
 <div id="histScrim"></div>
 <!-- Play: the game settings button and Check -->
 <div id="play" class="screen">
   <button id="menuB" class="pill" aria-label="Game settings" aria-expanded="false" aria-controls="menu"><span class="lab"><img class="lines" src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Frame'%3e%3cpath%20id='Vector'%20d='M4%205H20'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20stroke='black'/%3e%3cpath%20id='Vector_2'%20d='M4%2012H20'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20stroke='black'/%3e%3cpath%20id='Vector_3'%20d='M4%2019H20'%20stroke-width='2'%20stroke-linecap='round'%20stroke-linejoin='round'%20stroke='black'/%3e%3c/g%3e%3c/svg%3e" width="24" height="24" alt=""></span></button>
-  <button id="checkB" class="pill" aria-label="Check" aria-disabled="true"><span class="lab"><span class="fork"><img src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='7.1084'%20height='23.994'%20viewBox='0%200%207.1084%2023.994'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='Group%2049'%3e%3cpath%20id='Rectangle%2028'%20d='M5.9034%201.205L5.9034%2014.1256C5.9034%2015.423%204.85163%2016.4748%203.5542%2016.4748C2.25677%2016.4748%201.205%2015.423%201.205%2014.1256L1.205%201.205'%20stroke-width='2.41'%20stroke-linecap='round'%20stroke='black'/%3e%3cline%20id='Line%2059'%20x1='3.70044'%20y1='16.5241'%20x2='3.70044'%20y2='21.2225'%20stroke-width='2.41'%20stroke='black'/%3e%3ccircle%20id='Ellipse%2091'%20cx='3.63707'%20cy='22.1057'%20r='1.88829'%20fill='black'/%3e%3c/g%3e%3c/svg%3e" width="7.1084" height="23.994" alt=""></span><span class="cw">Check</span></span></button>
+  <button id="checkB" class="pill" aria-label="Check" aria-disabled="true"><span class="lab"><img class="ear" src="data:image/svg+xml,%3c!--%20'ear'%20from%20Tabler%20Icons%20(MIT,%20LICENSE-tabler.txt),%20with%20a%20slightly%20thicker%20line,%20like%20the%20fork%20it%20replaced%20--%3e%3csvg%20width='24'%20height='24'%20viewBox='0%200%2024%2024'%20xmlns='http://www.w3.org/2000/svg'%20fill='none'%20stroke='black'%20stroke-width='2.3'%20stroke-linecap='round'%20stroke-linejoin='round'%3e%3cpath%20d='M6%2010a7%207%200%201%201%2013%203.6a10%2010%200%200%201%20-2%202a8%208%200%200%200%20-2%203a4.5%204.5%200%200%201%20-6.8%201.4'/%3e%3cpath%20d='M10%2010a3%203%200%201%201%205%202.2'/%3e%3c/svg%3e" width="24" height="24" alt=""><span class="cw">Check</span></span></button>
   <!-- Game settings (ui/menu.js): a glass card near the bottom (Pablo's sketch, Dec 2026) -->
   <div id="menuScrim"></div>
   <div id="menuShadow" aria-hidden="true"></div>
@@ -25,7 +51,7 @@
     <div class="set">
     <div class="grp"><div class="item"><label for="pluckT">Pluck for me</label><button id="pluckT" class="tg" role="switch" aria-checked="true"></button></div>
     <div id="pace"><input id="pluckS" class="sl" type="range" min="0" max="100" step="1" value="50" aria-label="How often we pluck">
-    <div class="ends" aria-hidden="true"><span>Slow</span><span>Medium</span><span>Fast</span></div></div></div>
+    <div class="ends" aria-hidden="true"><span>Slow</span><span data-t="Medium pace">Medium</span><span>Fast</span></div></div></div>
     <div class="grp"><div class="item"><label for="levelS">Tuning</label><span id="levelN" aria-hidden="true">Easy</span></div>
     <input id="levelS" class="sl stops" type="range" min="0" max="2" step="1" value="0">
     <div class="ends" aria-hidden="true"><span>Easy</span><span>Medium</span><span>Precise</span></div></div>
@@ -37,7 +63,7 @@
 <!-- Results: the guitar swings away like a door; one row per string, lined up with its peg -->
 <section id="results" class="screen" aria-label="Results" inert>
   <button id="backB" class="pill" aria-label="Back to tuning"><span class="lab"><img src="data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='10.6676'%20height='18.6683'%20viewBox='0%200%2010.6676%2018.6683'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20id='Vector'%20d='M9.33415%2017.3349L1.33345%209.33415L9.33415%201.33345'%20stroke-width='2.6669'%20stroke-linecap='round'%20stroke-linejoin='round'%20stroke='black'/%3e%3c/svg%3e" width="10.6676" height="18.6683" alt=""></span></button>
-  <button id="nextB" class="pill"><span class="lab">Next</span></button>
+  <button id="nextB" class="pill"><span class="lab"><span class="nw">Next</span></span></button>
   <div id="lines" aria-hidden="true"></div>
   <ul id="rows" aria-label="Strings"></ul>
   <div id="note" aria-live="polite"><h2 id="noteH"></h2><p id="noteB"></p></div>
