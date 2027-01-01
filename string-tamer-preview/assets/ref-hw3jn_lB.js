@@ -1,0 +1,1 @@
+var e={i:0},t=t=>t.i===e.i,n=[0,2,4,6,8,1];function r(t,r){let i=n.map((e,t)=>t).filter(e=>n[e]<=t&&e!==r),a=i.find(e=>n[e]===t);i.length&&(e.i=a??i[Math.floor(Math.random()*i.length)])}export{r as n,e as r,t};

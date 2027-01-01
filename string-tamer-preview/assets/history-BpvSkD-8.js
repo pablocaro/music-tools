@@ -1,0 +1,1 @@
+export{t as closeHist,s as openHist,l as setAttempts}from"./history-BrOfGbcH.js";

@@ -1,0 +1,1 @@
+export{o as setMenu}from"./menu-CqQw6O3o.js";

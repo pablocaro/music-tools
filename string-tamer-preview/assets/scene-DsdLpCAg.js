@@ -1,0 +1,1 @@
+export{a as camera,l as renderer}from"./scene-B7gvIkAo.js";
