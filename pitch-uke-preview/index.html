@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500&display=swap" rel="stylesheet">
+<title>Pitch Uke</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{touch-action:none;-webkit-user-select:none;user-select:none;background:#b85c30;height:100%;margin:0;overflow:hidden}#stage{position:fixed;inset:0;overflow:hidden}#c{width:100%;height:100%;display:block;position:absolute;inset:0}</style>  <script type="module" crossorigin src="./assets/index-C0TqnHl1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-xjWHRoL5.css">
+  <meta name="robots" content="noindex">
+</head>
+<body><div id="stage"><canvas id="c" aria-label="A ukulele with two strings. Drag across a string to pluck it"></canvas><div id="ui">
+<div id="header"><div id="left"><button id="open" aria-label="Studio" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button><div id="cent-col">
+      <div id="centWrap"><button id="centChip" aria-label="Difficulty. Tap to start over"><span id="threshold"></span></button>
+      <span id="centConfirm" hidden>Reset?<button id="resetYes" aria-label="Yes, start over">✓</button><button id="resetNo" aria-label="Cancel">✕</button></span></div>
+      <div id="best"></div>
+    </div></div><div id="niWrap">
+      <button id="niBtn" aria-label="Notes and intervals"><span id="niLabel">All Notes &amp; Ints</span><span class="ni-caret">⌄</span></button>
+      <div id="niScrim"></div>
+      <div id="niPop">
+        <div class="nip-sec">NOTE</div>
+        <div class="nip-grid nip-notes">
+          <button class="nip-cell nip-wide" data-note="rnd">All Notes</button>
+          <button class="nip-cell" data-note="0">C</button><button class="nip-cell" data-note="1">C#</button>
+          <button class="nip-cell" data-note="2">D</button><button class="nip-cell" data-note="3">D#</button>
+          <button class="nip-cell" data-note="4">E</button><button class="nip-cell" data-note="5">F</button>
+          <button class="nip-cell" data-note="6">F#</button><button class="nip-cell" data-note="7">G</button>
+          <button class="nip-cell" data-note="8">G#</button><button class="nip-cell" data-note="9">A</button>
+          <button class="nip-cell" data-note="10">A#</button><button class="nip-cell" data-note="11">B</button>
+        </div>
+        <div class="nip-sec">INTERVAL</div>
+        <div class="nip-grid nip-ints">
+          <button class="nip-cell" data-int="any">All</button>
+          <button class="nip-cell" data-int="0">Uni</button><button class="nip-cell" data-int="5">4th</button>
+          <button class="nip-cell" data-int="7">5th</button><button class="nip-cell" data-int="12">8ve</button>
+        </div>
+      </div>
+    </div></div>
+<div id="bottom">
+  <div id="prompt" aria-live="polite"></div>
+  <div id="answers">
+    <button class="abtn" data-ans="flat">↓ flat</button>
+    <button class="abtn" data-ans="in_tune">≈ in tune</button>
+    <button class="abtn" data-ans="sharp">↑ sharp</button>
+  </div>
+  <div id="feedback"><div id="fbPill"><span id="fbLabel" aria-live="polite"></span><button id="fbTune" aria-label="Compare in tune"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></button><button id="fbNext" aria-label="Next round"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div></div>
+</div>
+</div>
+</div></body></html>
